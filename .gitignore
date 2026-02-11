@@ -1,0 +1,33 @@
+# Environment and secrets – never commit
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+
+# Node / frontend
+node_modules/
+web/dist/
+web/build/
+web/out/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# Optional data
+*.sqlite
+data/courses/**/raw/
+
+# HF Space clones (nested repos – push main project only)
+hf_space/
