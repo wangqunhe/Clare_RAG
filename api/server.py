@@ -31,6 +31,8 @@ from api.tts_podcast import (
 
 # ✅ NEW: course directory + workspace schema routes
 from api.routes_directory import router as directory_router
+# ✅ 教师 Agent：课程描述、文档建议、作业题库、学习评估
+from api.routes_teacher import router as teacher_router
 
 # ✅ LangSmith (optional)
 try:
@@ -92,6 +94,7 @@ app.add_middleware(
 
 # ✅ NEW: include directory/workspace APIs BEFORE SPA fallback
 app.include_router(directory_router)
+app.include_router(teacher_router)
 
 # ----------------------------
 # Static hosting (Vite build)

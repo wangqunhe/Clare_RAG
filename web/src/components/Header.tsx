@@ -52,6 +52,11 @@ interface HeaderProps {
   reviewStarOpacity?: number; // 0..1
   reviewEnergyPct?: number;   // 0..100
   onStarClick?: () => void;   // recommended: switch to Review
+
+  // ✅ 教师 Agent：AI 智能建课 入口
+  showTeacherView?: boolean;
+  onShowTeacherDashboard?: () => void;
+  onBackFromTeacher?: () => void;
 }
 
 export function Header({
@@ -72,6 +77,9 @@ export function Header({
   reviewStarOpacity,
   reviewEnergyPct,
   onStarClick,
+  showTeacherView,
+  onShowTeacherDashboard,
+  onBackFromTeacher,
 }: HeaderProps) {
   const [showProfileEditor, setShowProfileEditor] = useState(false);
 
@@ -190,6 +198,30 @@ export function Header({
         <Button variant="ghost" size="icon" onClick={onToggleDarkMode} aria-label="Toggle dark mode">
           {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </Button>
+
+        {showTeacherView && onBackFromTeacher ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="sm" onClick={onBackFromTeacher} className="gap-1.5">
+                  返回学习
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>返回 Clare 学习助手</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : onShowTeacherDashboard ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="sm" onClick={onShowTeacherDashboard} className="gap-1.5">
+                  AI 智能建课
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>教师：课程描述、文档建议、作业题库、学习评估</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : null}
 
         {user && currentWorkspace ? (
           <>

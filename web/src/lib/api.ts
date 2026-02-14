@@ -392,3 +392,99 @@ export async function apiPodcast(payload: {
   }
   return res.blob();
 }
+
+// --------------------
+// 教师 Agent API（AI 智能建课）
+// --------------------
+const TEACHER_TIMEOUT_MS = 90000;
+
+export type TeacherStatus = {
+  weaviate_configured: boolean;
+  features: string[];
+};
+
+export async function apiTeacherStatus(): Promise<TeacherStatus> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(`${base}/api/teacher/status`, {}, 10000);
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Teacher status failed"));
+  return data as TeacherStatus;
+}
+
+export async function apiTeacherCourseDescription(payload: {
+  topic: string;
+  outline_hint?: string | null;
+}): Promise<{ description: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/teacher/course-description`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Course description failed"));
+  return data as { description: string; weaviate_used: boolean };
+}
+
+export async function apiTeacherDocSuggestion(payload: {
+  topic: string;
+  current_doc_excerpt?: string | null;
+  doc_type?: string;
+}): Promise<{ suggestion: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/teacher/doc-suggestion`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Doc suggestion failed"));
+  return data as { suggestion: string; weaviate_used: boolean };
+}
+
+export async function apiTeacherAssignmentQuestions(payload: {
+  topic: string;
+  week_or_module?: string | null;
+  question_type?: string;
+}): Promise<{ suggestion: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/teacher/assignment-questions`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Assignment questions failed"));
+  return data as { suggestion: string; weaviate_used: boolean };
+}
+
+export async function apiTeacherAssessmentAnalysis(payload: {
+  assessment_summary: string;
+  course_topic_hint?: string | null;
+}): Promise<{ analysis: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/teacher/assessment-analysis`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Assessment analysis failed"));
+  return data as { analysis: string; weaviate_used: boolean };
+}

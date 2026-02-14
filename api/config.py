@@ -200,3 +200,15 @@ Safety and honesty:
 - Do not fabricate references, exam answers, or grades.
 """
 
+# ============================
+# Weaviate（教师 Agent / ClareVoice 共用，可选）
+# ============================
+WEAVIATE_URL = (os.getenv("WEAVIATE_URL") or "").strip()
+WEAVIATE_API_KEY = (os.getenv("WEAVIATE_API_KEY") or "").strip()
+WEAVIATE_COLLECTION = (os.getenv("WEAVIATE_COLLECTION") or "GenAICourses").strip()
+if WEAVIATE_COLLECTION and not WEAVIATE_COLLECTION[0].isupper():
+    WEAVIATE_COLLECTION = "GenAICourses"
+USE_WEAVIATE = bool(WEAVIATE_URL and WEAVIATE_API_KEY)
+if USE_WEAVIATE and not WEAVIATE_URL.startswith("http"):
+    WEAVIATE_URL = "https://" + WEAVIATE_URL
+

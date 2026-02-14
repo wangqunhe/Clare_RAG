@@ -31,3 +31,9 @@ data/courses/**/raw/
 
 # HF Space clones (nested repos – push main project only)
 hf_space/
+
+# 临时目录：ClareVoice 独立仓库 push 用，push 完成后可删除
+_clarevoice_push/
+
+# ClareCourseWare Space 本地 clone，push 到 HF 后保留或删除
+ClareCourseWare_push/

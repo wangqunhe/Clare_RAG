@@ -11,6 +11,7 @@ import { Button } from "./components/ui/button";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
 import { LeftSidebar } from "./components/sidebar/LeftSidebar";
+import { TeacherDashboard } from "./components/TeacherDashboard";
 
 // backend API bindings
 import { apiChat, apiUpload, apiMemoryline, apiQuizStart } from "./lib/api";
@@ -378,6 +379,7 @@ function App() {
 
   const [isTyping, setIsTyping] = useState(false);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
   const [leftPanelVisible, setLeftPanelVisible] = useState(true);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -1361,6 +1363,9 @@ function App() {
               setShowReviewBanner(false);
               localStorage.setItem("reviewBannerDismissed", "true");
             }}
+            showTeacherView={showTeacherDashboard}
+            onShowTeacherDashboard={() => setShowTeacherDashboard(true)}
+            onBackFromTeacher={() => setShowTeacherDashboard(false)}
           />
         </div>
 
@@ -1483,6 +1488,9 @@ function App() {
 
           <main className="flex flex-1 min-w-0 min-h-0 overflow-hidden flex-col">
             <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
+              {showTeacherDashboard ? (
+                <TeacherDashboard onBack={() => setShowTeacherDashboard(false)} />
+              ) : (
               <ChatArea
                 messages={messages}
                 onSendMessage={handleSendMessage}
@@ -1526,6 +1534,7 @@ function App() {
                 // ✅ bio is still allowed to be updated by chat/Clare
                 onProfileBioUpdate={(bio) => updateUser({ bio })}
               />
+              )}
             </div>
           </main>
         </div>
