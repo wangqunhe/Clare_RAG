@@ -625,3 +625,90 @@ def summarize_conversation(
         max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
     )
     return summary_text
+
+
+# ---------- 外部调用：生成结构化 Quiz（JSON） ----------
+def generate_quiz_for_external(
+    topic: str,
+    num_questions: int = 3,
+    language: str = "en",
+    model_name: Optional[str] = None,
+) -> Tuple[List[Dict], int]:
+    """
+    根据主题生成结构化测验题，供外部网站调用。
+    返回 (questions, tokens_used)。questions 每项含 question_id, type, question_text, options?, correct_answers, explanation?。
+    解析失败或格式不合法时抛出 ValueError。
+    """
+    from .config import client as openai_client
+    from .config import DEFAULT_MODEL
+
+    model = model_name or DEFAULT_MODEL
+    lang_instruction = "Respond in Chinese (中文)." if (language or "").strip().lower() in ("zh", "中文") else "Respond in English."
+    n = max(1, min(10, int(num_questions)))
+
+    system = (
+        "You are a quiz generator. Output ONLY a valid JSON array, no other text. "
+        "Each element must have: question_id (string, e.g. ai_q_001), type (SINGLE_CHOICE or SHORT_ANSWER), "
+        "question_text (string), correct_answers (array of strings, e.g. [\"B\"] for single choice). "
+        "For SINGLE_CHOICE add options: array of {key, text}. For SHORT_ANSWER add explanation (string). "
+        f"{lang_instruction}"
+    )
+    user = (
+        f"Generate exactly {n} quiz questions on the topic: {topic or 'General knowledge'}. "
+        "Use question_id ai_q_001, ai_q_002, ... Output only the JSON array."
+    )
+
+    resp = openai_client.chat.completions.create(
+        model=model,
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        temperature=0.4,
+        max_tokens=2048,
+        timeout=30,
+    )
+    content = (resp.choices[0].message.content or "").strip()
+    tokens_used = getattr(resp.usage, "total_tokens", None) or 0
+
+    # 去掉可能的 markdown 代码块
+    if content.startswith("```"):
+        content = re.sub(r"^```(?:json)?\s*", "", content)
+        content = re.sub(r"\s*```$", "", content)
+    content = content.strip()
+
+    try:
+        data = __import__("json").loads(content)
+    except Exception as e:
+        raise ValueError(f"invalid_json:{e!s}") from e
+
+    if not isinstance(data, list):
+        raise ValueError("response_not_array")
+
+    questions: List[Dict] = []
+    for i, item in enumerate(data[:n]):
+        if not isinstance(item, dict):
+            continue
+        qid = item.get("question_id") or f"ai_q_{i+1:03d}"
+        qtype = (item.get("type") or "SINGLE_CHOICE").upper()
+        if qtype not in ("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "SHORT_ANSWER"):
+            qtype = "SINGLE_CHOICE"
+        text = item.get("question_text") or item.get("question") or ""
+        correct = item.get("correct_answers")
+        if not isinstance(correct, list):
+            correct = [item.get("correct_answer")] if item.get("correct_answer") else []
+        correct = [str(c) for c in correct if c is not None]
+        if qtype == "SINGLE_CHOICE" and len(correct) != 1:
+            correct = correct[:1] if correct else []
+        entry: Dict = {
+            "question_id": qid,
+            "type": qtype,
+            "question_text": text,
+            "correct_answers": correct,
+        }
+        if "options" in item and isinstance(item["options"], list):
+            entry["options"] = item["options"]
+        if qtype == "SHORT_ANSWER" and item.get("explanation"):
+            entry["explanation"] = str(item["explanation"])
+        questions.append(entry)
+
+    if not questions:
+        raise ValueError("no_valid_questions")
+    return questions, tokens_used

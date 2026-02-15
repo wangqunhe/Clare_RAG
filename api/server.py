@@ -21,6 +21,7 @@ from api.clare_core import (
     render_session_status,
     export_conversation,
     summarize_conversation,
+    generate_quiz_for_external,
 )
 from api.tts_podcast import (
     text_to_speech,
@@ -468,6 +469,13 @@ class QuizStartReq(BaseModel):
     learning_mode: str = "quiz"
 
 
+class QuizGenerateReq(BaseModel):
+    """供外部网站调用的 Quiz 生成请求（无需 user_id）"""
+    topic: str
+    num_questions: int = 3
+    language: str = "en"  # en | zh
+
+
 class ExportReq(BaseModel):
     user_id: str
     learning_mode: str
@@ -834,6 +842,72 @@ def quiz_start(req: QuizStartReq):
         "refs": refs,
         "latency_ms": total_ms,
         "run_id": run_id,
+    }
+
+
+# 可选：设置 QUIZ_API_KEY 后，外部调用 /api/quiz/generate 需在 Header 带 X-API-Key
+QUIZ_API_KEY = (os.getenv("QUIZ_API_KEY") or "").strip()
+
+
+@app.post("/api/quiz/generate")
+def quiz_generate(req: QuizGenerateReq, request: Request):
+    """
+    供外部网站调用的 AI Quiz 生成接口（无会话，无需 user_id）。
+    请求体: { "topic": "主题", "num_questions": 3, "language": "en" | "zh" }
+    响应: { "questions": [...], "meta": { model, prompt_version, temperature, tokens_used, latency_ms } }
+    若设置环境变量 QUIZ_API_KEY，则请求头需带 X-API-Key 与之一致。
+    """
+    if QUIZ_API_KEY:
+        key = request.headers.get("X-API-Key") or ""
+        if (key or "").strip() != QUIZ_API_KEY:
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "code": 429,
+                    "error": {"type": "RATE_LIMIT", "reason": "missing_or_invalid_api_key"},
+                },
+            )
+    topic = (req.topic or "").strip()
+    if not topic:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "code": 422,
+                "error": {"type": "INVALID_GENERATION", "reason": "topic_required"},
+            },
+        )
+    t0 = time.time()
+    try:
+        questions, tokens_used = generate_quiz_for_external(
+            topic=topic,
+            num_questions=req.num_questions,
+            language=req.language,
+        )
+    except ValueError as e:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "code": 422,
+                "error": {"type": "INVALID_GENERATION", "reason": str(e).replace(" ", "_")},
+            },
+        )
+    except Exception as e:
+        print(f"[quiz_generate] error: {repr(e)}")
+        return JSONResponse(
+            status_code=500,
+            content={"code": 500, "error": {"type": "MODEL_ERROR", "reason": "generation_failed"}},
+        )
+    latency_ms = (time.time() - t0) * 1000.0
+    return {
+        "questions": questions,
+        "meta": {
+            "model": DEFAULT_MODEL,
+            "model_version": "",
+            "prompt_version": "quiz_generate_v1",
+            "temperature": 0.4,
+            "tokens_used": tokens_used,
+            "latency_ms": round(latency_ms, 2),
+        },
     }
 
 

@@ -156,3 +156,100 @@
 - **TA**: Yongjia Sun — Yongjia.Sun@cgu.edu  
 
 前端展示 Instructor 与多位 TA 时，可依此配置。
+
+---
+
+## 6. 外部网站调用方式（Generate Quiz）
+
+其他网站/前端可通过 HTTP 调用 Clare 后端的 **生成 Quiz** 接口，无需登录、无会话依赖。
+
+### 6.1 接口地址
+
+- **方法**: `POST`
+- **URL**: `https://你的Clare后端域名/api/quiz/generate`  
+  例如部署在 Hugging Face Space 则为：`https://xxx.huggingface.co/api/quiz/generate`
+
+### 6.2 CORS
+
+后端已配置 `allow_origins=["*"]`，任意域名的网页均可通过浏览器 `fetch` 直接请求该接口（跨域可行）。
+
+### 6.3 请求体（JSON）
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `topic` | string | 是 | 测验主题，如 "Responsible AI"、"IST345 Module 10" |
+| `num_questions` | int | 否 | 题目数量，默认 3，范围 1–10 |
+| `language` | string | 否 | 题目语言：`en`（英语）或 `zh`（中文），默认 `en` |
+
+### 6.4 请求头（可选）
+
+若你在后端环境变量中设置了 **`QUIZ_API_KEY`**，则请求必须在 Header 中带上：
+
+- **Header 名**: `X-API-Key`
+- **值**: 与 `QUIZ_API_KEY` 一致
+
+未设置 `QUIZ_API_KEY` 时，无需该 Header。
+
+### 6.5 成功响应（200）
+
+```json
+{
+  "questions": [
+    {
+      "question_id": "ai_q_001",
+      "type": "SINGLE_CHOICE",
+      "question_text": "What is responsible AI?",
+      "options": [
+        { "key": "A", "text": "..." },
+        { "key": "B", "text": "AI designed to be accountable and fair" }
+      ],
+      "correct_answers": ["B"]
+    }
+  ],
+  "meta": {
+    "model": "gpt-4.1-mini",
+    "prompt_version": "quiz_generate_v1",
+    "temperature": 0.4,
+    "tokens_used": 842,
+    "latency_ms": 1280
+  }
+}
+```
+
+### 6.6 错误响应
+
+- **422**：主题为空或 AI 输出不合法，body 含 `code`、`error.type`、`error.reason`
+- **429**：未带或错误的 `X-API-Key`（当已设置 `QUIZ_API_KEY` 时）
+- **500**：模型/服务异常
+
+### 6.7 前端调用示例（fetch）
+
+```javascript
+// 将 BASE 换成你的 Clare 后端地址，例如 https://your-space.hf.space
+const BASE = "https://your-clare-api.com";
+
+async function generateQuiz(topic, numQuestions = 3, language = "en") {
+  const res = await fetch(`${BASE}/api/quiz/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    // 若设置了 QUIZ_API_KEY，加上: "X-API-Key": "你的密钥"
+    body: JSON.stringify({ topic, num_questions: numQuestions, language }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.reason || res.statusText);
+  }
+  return res.json(); // { questions, meta }
+}
+
+// 使用
+generateQuiz("Responsible AI", 3, "en").then((data) => {
+  console.log(data.questions);
+  console.log(data.meta.latency_ms);
+});
+```
+
+### 6.8 部署时建议
+
+- 若只允许自家站点调用，可在后端设置 **`QUIZ_API_KEY`**，并在调用方请求头中携带 `X-API-Key`。
+- 若需限流，可在后端对 ` /api/quiz/generate` 做频率限制（或依赖 HF/网关的限流）。
