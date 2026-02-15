@@ -39,11 +39,17 @@ def seed_if_missing() -> None:
   if not COURSE_FILE.exists():
     courses = [
       CourseDirectoryItem(
+        id="ist345",
+        name="IST345",
+        instructor=PersonContact(name="Yan Li", email="Yan.Li@cgu.edu"),
+        teachingAssistant=PersonContact(name="Kaijie Yu", email="Kaijie.Yu@cgu.edu"),
+      ).model_dump(),
+      CourseDirectoryItem(
         id="course_ai_001",
         name="Introduction to AI",
         instructor=PersonContact(name="Dr. Smith", email="smith@uni.edu"),
         teachingAssistant=PersonContact(name="Alice", email="alice@uni.edu"),
-      ).model_dump()
+      ).model_dump(),
     ]
     _write_json(COURSE_FILE, {"items": courses})
 

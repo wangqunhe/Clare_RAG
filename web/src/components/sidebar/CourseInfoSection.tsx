@@ -125,8 +125,10 @@ export function CourseInfoSection({
   const instructorName = (courseInfo as any)?.instructor?.name ?? "N/A";
   const instructorEmail = String((courseInfo as any)?.instructor?.email ?? "").trim();
 
-  const taName = (courseInfo as any)?.teachingAssistant?.name ?? "N/A";
-  const taEmail = String((courseInfo as any)?.teachingAssistant?.email ?? "").trim();
+  const teachingAssistants = (courseInfo as any)?.teachingAssistants as { name?: string; email?: string }[] | undefined;
+  const taList = Array.isArray(teachingAssistants) && teachingAssistants.length > 0
+    ? teachingAssistants
+    : [(courseInfo as any)?.teachingAssistant ?? { name: "N/A", email: "" }];
 
   return (
     <div className="w-full">
@@ -169,25 +171,33 @@ export function CourseInfoSection({
           )}
         </div>
 
-        {/* TA */}
-        <div className="text-sm text-muted-foreground">
-          TA:&nbsp;
-          {taEmail ? (
-            <a
-              href={gmailComposeLink(
-                taEmail,
-                `[Clare] Help request for ${courseName}`,
-                `Hi ${taName},\n\nI need help with ${courseName}:\n\n(Write your question here)\n\nThanks,\n`
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              {taName}
-            </a>
-          ) : (
-            <span className="text-muted-foreground/60">{taName}</span>
-          )}
+        {/* TA(s) */}
+        <div className="text-sm text-muted-foreground space-y-1">
+          {taList.map((ta, i) => {
+            const name = ta?.name ?? "N/A";
+            const email = String(ta?.email ?? "").trim();
+            return (
+              <div key={i}>
+                TA:&nbsp;
+                {email ? (
+                  <a
+                    href={gmailComposeLink(
+                      email,
+                      `[Clare] Help request for ${courseName}`,
+                      `Hi ${name},\n\nI need help with ${courseName}:\n\n(Write your question here)\n\nThanks,\n`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    {name}
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground/60">{name}</span>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

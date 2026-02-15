@@ -99,6 +99,7 @@ export interface CourseInfo {
   name: string;
   instructor: { name: string; email: string };
   teachingAssistant: { name: string; email: string };
+  teachingAssistants?: { name: string; email: string }[];
 }
 
 export interface Workspace {
@@ -243,6 +244,16 @@ function App() {
   });
 
   const availableCourses: CourseInfo[] = [
+    {
+      id: "ist345",
+      name: "IST345",
+      instructor: { name: "Yan Li", email: "Yan.Li@cgu.edu" },
+      teachingAssistant: { name: "Kaijie Yu", email: "Kaijie.Yu@cgu.edu" },
+      teachingAssistants: [
+        { name: "Kaijie Yu", email: "Kaijie.Yu@cgu.edu" },
+        { name: "Yongjia Sun", email: "Yongjia.Sun@cgu.edu" },
+      ],
+    },
     {
       id: "course1",
       name: "Introduction to AI",
