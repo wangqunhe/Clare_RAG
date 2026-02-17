@@ -128,7 +128,7 @@ def post_assessment_analysis(req: AssessmentAnalysisRequest):
 
 @router.get("/api/teacher/status")
 def get_teacher_status():
-    """教师 Agent 状态（是否已配置 Weaviate）。"""
+    """教师 Agent 状态（是否已配置 Weaviate）；含 Courseware 模块入口。"""
     return {
         "weaviate_configured": USE_WEAVIATE,
         "features": [
@@ -137,4 +137,8 @@ def get_teacher_status():
             "assignment-questions",
             "assessment-analysis",
         ],
+        "courseware_modules": [
+            "vision", "activities", "copilot", "qa-optimize", "content",
+        ],
+        "courseware_base": "/api/courseware",
     }
