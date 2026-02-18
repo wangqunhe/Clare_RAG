@@ -95,7 +95,7 @@ function App() {
     <ErrorBoundary>
       <div className="fixed inset-0 w-full bg-background overflow-hidden">
         <Toaster />
-        <TeacherDashboard onBack={() => setUser(null)} />
+        <TeacherDashboard user={user} onBack={() => setUser(null)} />
       </div>
     </ErrorBoundary>
   );
