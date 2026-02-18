@@ -57,9 +57,9 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           </div>
 
           <div className="text-center space-y-2">
-            <h1 className="text-2xl">Welcome to Clare</h1>
+            <h1 className="text-2xl">ClareCourseWare</h1>
             <p className="text-sm text-muted-foreground">
-              Your AI teaching assistant for personalized learning
+              AI 智能建课助手 - 教师专用
             </p>
           </div>
 
@@ -82,13 +82,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="login-email">Email / Student ID</Label>
+                <Label htmlFor="login-email">Email / 教师 ID</Label>
                 <Input
                   id="login-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email or ID"
+                  placeholder="Enter your email or teacher ID"
                   required
                   disabled={submitting}
                 />

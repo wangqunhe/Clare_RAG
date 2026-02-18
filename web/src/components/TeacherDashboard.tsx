@@ -7,7 +7,7 @@ import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { ArrowLeft, Loader2, Lightbulb, FileText, ClipboardList, BarChart3, Target, CalendarDays, MessageSquare, TrendingUp, BookOpen, Languages } from "lucide-react";
+import { Loader2, Lightbulb, FileText, ClipboardList, BarChart3, Target, CalendarDays, MessageSquare, TrendingUp, BookOpen, Languages } from "lucide-react";
 import {
   apiTeacherStatus,
   apiTeacherCourseDescription,
@@ -372,11 +372,8 @@ export function TeacherDashboard({ onBack }: Props) {
   return (
     <div className="h-full flex flex-col bg-background">
       <div className="flex-shrink-0 flex items-center gap-4 px-4 py-3 border-b border-border">
-        <Button variant="ghost" size="icon" onClick={onBack} title="返回">
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
         <div>
-          <h1 className="text-lg font-semibold">AI 智能建课</h1>
+          <h1 className="text-lg font-semibold">ClareCourseWare - AI 智能建课</h1>
           <p className="text-sm text-muted-foreground">
             共 9 项功能 · 基于 GENAI 课程知识库
             {status?.weaviate_configured && (
@@ -396,6 +393,9 @@ export function TeacherDashboard({ onBack }: Props) {
               <SelectItem value="auto">跟随输入</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="ghost" size="sm" onClick={onBack} className="ml-2">
+            登出
+          </Button>
         </div>
       </div>
 
