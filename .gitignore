@@ -37,3 +37,10 @@ _clarevoice_push/
 
 # ClareCourseWare Space 本地 clone，push 到 HF 后保留或删除
 ClareCourseWare_push/
+
+# 大文件/二进制：HF 禁止 >10MB 及 binary，勿提交
+GENAI COURSES.zip
+GENAI COURSES/
+*.zip
+*.pdf
+*.docx
