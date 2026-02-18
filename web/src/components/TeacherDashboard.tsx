@@ -135,9 +135,18 @@ export function TeacherDashboard({ onBack }: Props) {
   const [contentDuration, setContentDuration] = useState("");
   const [contentOutline, setContentOutline] = useState("");
   const [replyLanguage, setReplyLanguage] = useState<"zh" | "en" | "auto">("en");
-  const [history, setHistory] = useState<Record<FeatureId, Array<{ prompt: string; result: string }>>(() => ({
-    "course-description": [], "doc-suggestion": [], "assignment-questions": [], "assessment-analysis": [],
-    vision: [], activities: [], copilot: [], "qa-optimize": [], content: [],
+  type HistoryItem = { prompt: string; result: string };
+  type HistoryState = Record<FeatureId, HistoryItem[]>;
+  const [history, setHistory] = useState<HistoryState>(() => ({
+    "course-description": [],
+    "doc-suggestion": [],
+    "assignment-questions": [],
+    "assessment-analysis": [],
+    vision: [],
+    activities: [],
+    copilot: [],
+    "qa-optimize": [],
+    content: [],
   }));
 
   const addHistory = (id: FeatureId, prompt: string, result: string) => {
