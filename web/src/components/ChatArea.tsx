@@ -1,7 +1,7 @@
 // web/src/components/ChatArea.tsx
 import pdfIcon from "../assets/file-icons/pdf.png";
 import pptIcon from "../assets/file-icons/ppt.png";
-import otherIcon from "../assets/file-icons/other_format.png";
+import otherIcon from "../assets/file-icons/other_format.svg";
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 

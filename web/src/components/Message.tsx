@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import pdfIcon from "../assets/file-icons/pdf.png";
 import pptIcon from "../assets/file-icons/ppt.png";
-import otherIcon from "../assets/file-icons/other_format.png";
+import otherIcon from "../assets/file-icons/other_format.svg";
 
 
 import {
