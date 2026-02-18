@@ -415,6 +415,8 @@ export async function apiTeacherCourseDescription(payload: {
   topic: string;
   outline_hint?: string | null;
   reply_language?: string | null;
+  history?: Array<[string, string]> | null;
+  userMessage?: string | null;
 }): Promise<{ description: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -436,6 +438,7 @@ export async function apiTeacherDocSuggestion(payload: {
   current_doc_excerpt?: string | null;
   doc_type?: string;
   reply_language?: string | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ suggestion: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -457,6 +460,7 @@ export async function apiTeacherAssignmentQuestions(payload: {
   week_or_module?: string | null;
   question_type?: string;
   reply_language?: string | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ suggestion: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -477,6 +481,7 @@ export async function apiTeacherAssessmentAnalysis(payload: {
   assessment_summary: string;
   course_topic_hint?: string | null;
   reply_language?: string | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ analysis: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -497,6 +502,7 @@ export async function apiTeacherAssessmentAnalysis(payload: {
 export async function apiCoursewareVision(payload: {
   course_info: string;
   syllabus: string;
+  history?: Array<[string, string]> | null;
 }): Promise<{ content: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -513,6 +519,7 @@ export async function apiCoursewareActivities(payload: {
   topic: string;
   learning_objectives?: string | null;
   rag_context_override?: string | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ content: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -528,6 +535,7 @@ export async function apiCoursewareActivities(payload: {
 export async function apiCoursewareCopilot(payload: {
   current_content: string;
   student_profiles?: Array<{ name?: string; progress?: string; behavior?: string }> | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ content: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -543,6 +551,7 @@ export async function apiCoursewareCopilot(payload: {
 export async function apiCoursewareQAOptimize(payload: {
   quiz_summary: string;
   course_topic?: string | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ content: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -559,6 +568,7 @@ export async function apiCoursewareContent(payload: {
   topic: string;
   duration?: string | null;
   outline_points?: string | null;
+  history?: Array<[string, string]> | null;
 }): Promise<{ content: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(

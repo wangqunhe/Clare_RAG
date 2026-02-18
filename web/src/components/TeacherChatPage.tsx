@@ -34,7 +34,7 @@ interface TeacherChatPageProps {
   onBack: () => void;
   userId: string;
   replyLanguage?: "zh" | "en" | "auto";
-  onSubmit: (inputs: Record<string, string>, files: File[]) => Promise<string>;
+  onSubmit: (inputs: Record<string, string>, files: File[], history?: Array<[string, string]>) => Promise<string>;
 }
 
 const DOC_TYPE_MAP: Record<FileType, string> = {
@@ -60,8 +60,11 @@ export function TeacherChatPage({
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showFileTypeDialog, setShowFileTypeDialog] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [isInitialSubmit, setIsInitialSubmit] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -119,45 +122,75 @@ export function TeacherChatPage({
   const handleSubmit = async () => {
     if (isSubmitting) return;
 
-    // Validate required inputs
-    const requiredFields: Record<FeatureId, string[]> = {
-      "course-description": ["topic"],
-      "doc-suggestion": ["topic"],
-      "assignment-questions": ["topic"],
-      "assessment-analysis": ["summary"],
-      vision: ["courseInfo", "syllabus"],
-      activities: ["topic"],
-      copilot: ["content"],
-      "qa-optimize": ["summary"],
-      content: ["topic"],
-    };
+    // Validate required inputs for initial submit
+    if (isInitialSubmit) {
+      const requiredFields: Record<FeatureId, string[]> = {
+        "course-description": ["topic"],
+        "doc-suggestion": ["topic"],
+        "assignment-questions": ["topic"],
+        "assessment-analysis": ["summary"],
+        vision: ["courseInfo", "syllabus"],
+        activities: ["topic"],
+        copilot: ["content"],
+        "qa-optimize": ["summary"],
+        content: ["topic"],
+      };
 
-    const required = requiredFields[featureId] || [];
-    const missing = required.filter((field) => !inputValues[field]?.trim());
+      const required = requiredFields[featureId] || [];
+      const missing = required.filter((field) => !inputValues[field]?.trim());
 
-    if (missing.length > 0) {
-      toast.error(`Please fill in required fields: ${missing.join(", ")}`);
-      return;
+      if (missing.length > 0) {
+        toast.error(`Please fill in required fields: ${missing.join(", ")}`);
+        return;
+      }
     }
 
     setIsSubmitting(true);
+
+    // Build user message content
+    let userContent: string;
+    if (isInitialSubmit) {
+      // Initial submit: use form inputs
+      userContent = Object.entries(inputValues)
+        .filter(([_, v]) => v?.trim())
+        .map(([k, v]) => `${k}: ${v}`)
+        .join("\n");
+    } else {
+      // Continuous chat: use chat input
+      if (!chatInput.trim()) {
+        setIsSubmitting(false);
+        return;
+      }
+      userContent = chatInput.trim();
+    }
 
     // Add user message
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      content: Object.entries(inputValues)
-        .filter(([_, v]) => v?.trim())
-        .map(([k, v]) => `${k}: ${v}`)
-        .join("\n"),
+      content: userContent,
       timestamp: new Date(),
-      files: uploadedFiles.map((uf) => ({ name: uf.file.name, type: uf.file.type })),
+      files: isInitialSubmit ? uploadedFiles.map((uf) => ({ name: uf.file.name, type: uf.file.type })) : undefined,
     };
 
     setMessages((prev) => [...prev, userMessage]);
 
+    // Build conversation history (excluding the current message we're about to add)
+    const history: Array<[string, string]> = [];
+    for (let i = 0; i < messages.length; i++) {
+      if (messages[i].role === "user" && i + 1 < messages.length && messages[i + 1].role === "assistant") {
+        history.push([messages[i].content, messages[i + 1].content]);
+      }
+    }
+
     try {
-      const result = await onSubmit(inputValues, uploadedFiles.map((uf) => uf.file));
+      // For continuous chat, use chat input as the main message
+      // but keep form inputs for context
+      const inputsForApi = isInitialSubmit
+        ? inputValues
+        : { ...inputValues, userMessage: chatInput.trim() };
+
+      const result = await onSubmit(inputsForApi, uploadedFiles.map((uf) => uf.file), history);
 
       // Add assistant message
       const assistantMessage: Message = {
@@ -168,11 +201,18 @@ export function TeacherChatPage({
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
+      setIsInitialSubmit(false);
+      setChatInput("");
     } catch (e: any) {
       toast.error(e?.message || "Generation failed");
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleChatSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleSubmit();
   };
 
   const getInputFields = () => {
@@ -510,58 +550,89 @@ export function TeacherChatPage({
         </div>
 
         {/* Right Panel: Chat Messages */}
-        <div className="flex-1 overflow-auto p-4">
-          {messages.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-muted-foreground">
-              <div className="text-center">
-                <p className="text-lg mb-2">Start a conversation</p>
-                <p className="text-sm">Fill in the form and click Generate to begin</p>
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-auto p-4">
+            {messages.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <p className="text-lg mb-2">Start a conversation</p>
+                  <p className="text-sm">Fill in the form and click Generate to begin</p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-4 max-w-3xl mx-auto">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  {msg.role === "assistant" && (
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <FileText className="h-4 w-4 text-primary" />
-                    </div>
-                  )}
+            ) : (
+              <div className="space-y-4 max-w-3xl mx-auto">
+                {messages.map((msg) => (
                   <div
-                    className={`rounded-lg p-4 max-w-[80%] ${
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground"
-                    }`}
+                    key={msg.id}
+                    className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
-                    {msg.files && msg.files.length > 0 && (
-                      <div className="mb-2 pb-2 border-b border-border/50">
-                        <p className="text-xs opacity-80 mb-1">Attached files:</p>
-                        <div className="flex flex-wrap gap-1">
-                          {msg.files.map((f, idx) => (
-                            <span key={idx} className="text-xs bg-background/20 px-2 py-0.5 rounded">
-                              {f.name}
-                            </span>
-                          ))}
-                        </div>
+                    {msg.role === "assistant" && (
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <FileText className="h-4 w-4 text-primary" />
                       </div>
                     )}
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
-                    <p className="text-xs opacity-70 mt-2">
-                      {msg.timestamp.toLocaleTimeString()}
-                    </p>
-                  </div>
-                  {msg.role === "user" && (
-                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
-                      <span className="text-xs text-primary-foreground">U</span>
+                    <div
+                      className={`rounded-lg p-4 max-w-[80%] ${
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-foreground"
+                      }`}
+                    >
+                      {msg.files && msg.files.length > 0 && (
+                        <div className="mb-2 pb-2 border-b border-border/50">
+                          <p className="text-xs opacity-80 mb-1">Attached files:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {msg.files.map((f, idx) => (
+                              <span key={idx} className="text-xs bg-background/20 px-2 py-0.5 rounded">
+                                {f.name}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                      <p className="text-xs opacity-70 mt-2">
+                        {msg.timestamp.toLocaleTimeString()}
+                      </p>
                     </div>
+                    {msg.role === "user" && (
+                      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                        <span className="text-xs text-primary-foreground">U</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
+
+          {/* Chat Input */}
+          {messages.length > 0 && (
+            <div className="flex-shrink-0 border-t border-border p-4">
+              <form onSubmit={handleChatSubmit} className="flex gap-2 max-w-3xl mx-auto">
+                <Textarea
+                  ref={chatInputRef}
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Continue the conversation..."
+                  className="flex-1 min-h-[60px] max-h-[200px] resize-none"
+                  disabled={isSubmitting}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleChatSubmit(e);
+                    }
+                  }}
+                />
+                <Button type="submit" disabled={isSubmitting || !chatInput.trim()} size="lg">
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
                   )}
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
+                </Button>
+              </form>
             </div>
           )}
         </div>

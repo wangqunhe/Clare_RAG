@@ -2,7 +2,7 @@
 """
 Teaching Copilot & Student Adaptation：课堂实时辅助，按学生画像（Name, Progress, Behavior）动态调整建议。
 """
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 
 from api.config import client, DEFAULT_MODEL
 from api.courseware.rag import get_rag_context_with_refs, inject_refs_instruction
@@ -27,6 +27,7 @@ def teaching_copilot(
     current_content: str,
     student_profiles: Optional[List[Dict[str, Any]]] = None,
     max_tokens: int = 1200,
+    history: Optional[list] = None,
 ) -> str:
     """
     课堂实时辅助：根据当前授课内容与学生画像给出即时建议与个性化调整。
@@ -41,13 +42,19 @@ def teaching_copilot(
         rag_context=rag_context or "（无检索到知识库摘录。）",
         ref_instruction=ref_instruction,
     )
+    messages = [{"role": "system", "content": TEACHING_COPILOT_SYSTEM}]
+    if history:
+        for user_msg, assistant_msg in history[-10:]:
+            if user_msg:
+                messages.append({"role": "user", "content": user_msg})
+            if assistant_msg:
+                messages.append({"role": "assistant", "content": assistant_msg})
+    messages.append({"role": "user", "content": user_content})
+    
     try:
         resp = client.chat.completions.create(
             model=DEFAULT_MODEL,
-            messages=[
-                {"role": "system", "content": TEACHING_COPILOT_SYSTEM},
-                {"role": "user", "content": user_content},
-            ],
+            messages=messages,
             temperature=0.5,
             max_tokens=max_tokens,
             timeout=60,

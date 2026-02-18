@@ -2,7 +2,7 @@
 """
 Content Generator：生成 Markdown 详细教案，并导出可用于生成 PPT 的结构化数据。
 """
-from typing import Optional
+from typing import Optional, List, Tuple
 
 from api.config import client, DEFAULT_MODEL
 from api.courseware.rag import get_rag_context_with_refs, inject_refs_instruction
@@ -15,6 +15,7 @@ def generate_lesson_plan_and_ppt_data(
     duration: Optional[str] = None,
     outline_points: Optional[str] = None,
     max_tokens: int = 2800,
+    history: Optional[list] = None,
 ) -> str:
     """
     生成 Markdown 详细教案 + 可用于 PPT 的结构化数据（每页 title、bullets、speaker_notes）。
@@ -29,13 +30,19 @@ def generate_lesson_plan_and_ppt_data(
         rag_context=rag_context or "（无检索到知识库摘录。）",
         ref_instruction=ref_instruction,
     )
+    messages = [{"role": "system", "content": CONTENT_GENERATOR_SYSTEM}]
+    if history:
+        for user_msg, assistant_msg in history[-10:]:
+            if user_msg:
+                messages.append({"role": "user", "content": user_msg})
+            if assistant_msg:
+                messages.append({"role": "assistant", "content": assistant_msg})
+    messages.append({"role": "user", "content": user_content})
+    
     try:
         resp = client.chat.completions.create(
             model=DEFAULT_MODEL,
-            messages=[
-                {"role": "system", "content": CONTENT_GENERATOR_SYSTEM},
-                {"role": "user", "content": user_content},
-            ],
+            messages=messages,
             temperature=0.4,
             max_tokens=max_tokens,
             timeout=120,

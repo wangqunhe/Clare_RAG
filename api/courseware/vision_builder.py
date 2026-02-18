@@ -2,7 +2,7 @@
 """
 Course Vision & Structure Builder：课程定位、学习目标、层级化知识树。
 """
-from typing import Optional
+from typing import Optional, List, Tuple
 
 from api.config import client, DEFAULT_MODEL, USE_WEAVIATE
 from api.courseware.rag import get_rag_context_with_refs, inject_refs_instruction
@@ -14,6 +14,7 @@ def build_course_vision(
     course_info: str,
     syllabus: str,
     max_tokens: int = 2000,
+    history: Optional[list] = None,
 ) -> str:
     """
     输入：课程基本信息 + 教学大纲。
@@ -28,13 +29,19 @@ def build_course_vision(
         rag_context=rag_context or "（无检索到知识库摘录，将基于通用课程设计经验回答。）",
         ref_instruction=ref_instruction,
     )
+    messages = [{"role": "system", "content": COURSE_VISION_SYSTEM}]
+    if history:
+        for user_msg, assistant_msg in history[-10:]:
+            if user_msg:
+                messages.append({"role": "user", "content": user_msg})
+            if assistant_msg:
+                messages.append({"role": "assistant", "content": assistant_msg})
+    messages.append({"role": "user", "content": user_content})
+    
     try:
         resp = client.chat.completions.create(
             model=DEFAULT_MODEL,
-            messages=[
-                {"role": "system", "content": COURSE_VISION_SYSTEM},
-                {"role": "user", "content": user_content},
-            ],
+            messages=messages,
             temperature=0.4,
             max_tokens=max_tokens,
             timeout=90,

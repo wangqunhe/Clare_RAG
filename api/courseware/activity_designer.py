@@ -2,7 +2,7 @@
 """
 Activity & Assignment Designer：课堂活动、作业及评分标准（Rubric）；从上传资料提取核心知识点。
 """
-from typing import Optional
+from typing import Optional, List, Tuple
 
 from api.config import client, DEFAULT_MODEL, USE_WEAVIATE
 from api.courseware.rag import get_rag_context_with_refs, inject_refs_instruction
@@ -15,6 +15,7 @@ def design_activities_and_assignments(
     learning_objectives: Optional[str] = None,
     rag_context_override: Optional[str] = None,
     max_tokens: int = 2200,
+    history: Optional[list] = None,
 ) -> str:
     """
     设计课堂活动、作业及 Rubric；支持从上传资料提取核心知识点并与目标一致。
@@ -30,13 +31,19 @@ def design_activities_and_assignments(
         rag_context=rag_context or "（无检索到知识库摘录，将基于通用教学设计回答。）",
         ref_instruction=ref_instruction,
     )
+    messages = [{"role": "system", "content": ACTIVITY_DESIGNER_SYSTEM}]
+    if history:
+        for user_msg, assistant_msg in history[-10:]:
+            if user_msg:
+                messages.append({"role": "user", "content": user_msg})
+            if assistant_msg:
+                messages.append({"role": "assistant", "content": assistant_msg})
+    messages.append({"role": "user", "content": user_content})
+    
     try:
         resp = client.chat.completions.create(
             model=DEFAULT_MODEL,
-            messages=[
-                {"role": "system", "content": ACTIVITY_DESIGNER_SYSTEM},
-                {"role": "user", "content": user_content},
-            ],
+            messages=messages,
             temperature=0.5,
             max_tokens=max_tokens,
             timeout=90,

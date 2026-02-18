@@ -128,13 +128,20 @@ export function TeacherDashboard({ user, onBack }: Props) {
 
   // Handler functions for chat page
   const getSubmitHandler = (featureId: FeatureId) => {
-    return async (inputs: Record<string, string>, files: File[]): Promise<string> => {
+    return async (
+      inputs: Record<string, string>,
+      files: File[],
+      history?: Array<[string, string]>
+    ): Promise<string> => {
+      const historyParam = history && history.length > 0 ? history : null;
       switch (featureId) {
         case "course-description": {
           const res = await apiTeacherCourseDescription({
             topic: inputs.topic || "",
             outline_hint: inputs.outline || undefined,
             reply_language: replyLangParam,
+            history: historyParam,
+            userMessage: inputs.userMessage || undefined,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.description;
@@ -145,6 +152,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
             current_doc_excerpt: inputs.excerpt || undefined,
             doc_type: inputs.docType || "Lecture Notes / Slides",
             reply_language: replyLangParam,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.suggestion;
@@ -155,6 +163,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
             week_or_module: inputs.week || undefined,
             question_type: inputs.questionType || "Mixed",
             reply_language: replyLangParam,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.suggestion;
@@ -164,6 +173,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
             assessment_summary: inputs.summary || "",
             course_topic_hint: inputs.topic || undefined,
             reply_language: replyLangParam,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.analysis;
@@ -172,6 +182,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
           const res = await apiCoursewareVision({
             course_info: inputs.courseInfo || "",
             syllabus: inputs.syllabus || "",
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.content;
@@ -180,6 +191,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
           const res = await apiCoursewareActivities({
             topic: inputs.topic || "",
             learning_objectives: inputs.objectives || undefined,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.content;
@@ -197,6 +209,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
           const res = await apiCoursewareCopilot({
             current_content: inputs.content || "",
             student_profiles: profiles,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.content;
@@ -205,6 +218,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
           const res = await apiCoursewareQAOptimize({
             quiz_summary: inputs.summary || "",
             course_topic: inputs.topic || undefined,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.content;
@@ -214,6 +228,7 @@ export function TeacherDashboard({ user, onBack }: Props) {
             topic: inputs.topic || "",
             duration: inputs.duration || undefined,
             outline_points: inputs.outline || undefined,
+            history: historyParam,
           });
           if (res.weaviate_used) toast.success(getText(uiLanguage, "knowledgeBaseUsed"));
           return res.content;

@@ -21,6 +21,7 @@ router = APIRouter(prefix="/api/courseware", tags=["courseware"])
 class VisionRequest(BaseModel):
     course_info: str = Field(..., min_length=1, description="课程基本信息")
     syllabus: str = Field(..., min_length=1, description="教学大纲或要点")
+    history: Optional[list] = Field(None, description="对话历史：[(user_msg, assistant_msg), ...]")
 
 
 class VisionResponse(BaseModel):
@@ -36,6 +37,7 @@ def post_vision(req: VisionRequest):
         content = build_course_vision(
             course_info=req.course_info.strip(),
             syllabus=req.syllabus.strip(),
+            history=req.history,
         )
         return VisionResponse(content=content, weaviate_used=USE_WEAVIATE)
     except Exception as e:
@@ -47,6 +49,7 @@ class ActivitiesRequest(BaseModel):
     topic: str = Field(..., min_length=1, description="主题/模块")
     learning_objectives: Optional[str] = Field(None, description="学习目标（可选）")
     rag_context_override: Optional[str] = Field(None, description="覆盖 RAG 上下文（如上传资料摘要）")
+    history: Optional[list] = Field(None, description="对话历史：[(user_msg, assistant_msg), ...]")
 
 
 class ActivitiesResponse(BaseModel):
@@ -63,6 +66,7 @@ def post_activities(req: ActivitiesRequest):
             topic=req.topic.strip(),
             learning_objectives=req.learning_objectives.strip() if req.learning_objectives else None,
             rag_context_override=req.rag_context_override.strip() if req.rag_context_override else None,
+            history=req.history,
         )
         return ActivitiesResponse(content=content, weaviate_used=USE_WEAVIATE)
     except Exception as e:
@@ -79,6 +83,7 @@ class StudentProfile(BaseModel):
 class CopilotRequest(BaseModel):
     current_content: str = Field(..., min_length=1, description="当前授课内容/问题")
     student_profiles: Optional[List[StudentProfile]] = Field(None, description="学生画像 Name, Progress, Behavior")
+    history: Optional[list] = Field(None, description="对话历史：[(user_msg, assistant_msg), ...]")
 
 
 class CopilotResponse(BaseModel):
@@ -95,6 +100,7 @@ def post_copilot(req: CopilotRequest):
         content = teaching_copilot(
             current_content=req.current_content.strip(),
             student_profiles=profiles,
+            history=req.history,
         )
         return CopilotResponse(content=content, weaviate_used=USE_WEAVIATE)
     except Exception as e:
@@ -105,6 +111,7 @@ def post_copilot(req: CopilotRequest):
 class QAOptimizeRequest(BaseModel):
     quiz_summary: str = Field(..., min_length=1, description="学生答题数据摘要（Smart Quiz）")
     course_topic: Optional[str] = Field(None, description="相关课程主题/章节")
+    history: Optional[list] = Field(None, description="对话历史：[(user_msg, assistant_msg), ...]")
 
 
 class QAOptimizeResponse(BaseModel):
@@ -120,6 +127,7 @@ def post_qa_optimize(req: QAOptimizeRequest):
         content = optimize_from_quiz_data(
             quiz_summary=req.quiz_summary.strip(),
             course_topic=req.course_topic.strip() if req.course_topic else None,
+            history=req.history,
         )
         return QAOptimizeResponse(content=content, weaviate_used=USE_WEAVIATE)
     except Exception as e:
@@ -131,6 +139,7 @@ class ContentRequest(BaseModel):
     topic: str = Field(..., min_length=1, description="主题/章节")
     duration: Optional[str] = Field(None, description="课时/时长建议")
     outline_points: Optional[str] = Field(None, description="大纲要点")
+    history: Optional[list] = Field(None, description="对话历史：[(user_msg, assistant_msg), ...]")
 
 
 class ContentResponse(BaseModel):
@@ -147,6 +156,7 @@ def post_content(req: ContentRequest):
             topic=req.topic.strip(),
             duration=req.duration.strip() if req.duration else None,
             outline_points=req.outline_points.strip() if req.outline_points else None,
+            history=req.history,
         )
         return ContentResponse(content=content, weaviate_used=USE_WEAVIATE)
     except Exception as e:

@@ -2,7 +2,7 @@
 """
 Course QA Optimizer：基于学生答题数据（Smart Quiz）分析弱点，自动优化后续教学建议。
 """
-from typing import Optional
+from typing import Optional, List, Tuple
 
 from api.config import client, DEFAULT_MODEL
 from api.courseware.rag import get_rag_context_with_refs, inject_refs_instruction
@@ -14,6 +14,7 @@ def optimize_from_quiz_data(
     quiz_summary: str,
     course_topic: Optional[str] = None,
     max_tokens: int = 1500,
+    history: Optional[list] = None,
 ) -> str:
     """
     基于 Smart Quiz 答题数据摘要，分析薄弱点并给出后续教学优化建议。
@@ -27,13 +28,19 @@ def optimize_from_quiz_data(
         rag_context=rag_context or "（无检索到知识库摘录。）",
         ref_instruction=ref_instruction,
     )
+    messages = [{"role": "system", "content": QA_OPTIMIZER_SYSTEM}]
+    if history:
+        for user_msg, assistant_msg in history[-10:]:
+            if user_msg:
+                messages.append({"role": "user", "content": user_msg})
+            if assistant_msg:
+                messages.append({"role": "assistant", "content": assistant_msg})
+    messages.append({"role": "user", "content": user_content})
+    
     try:
         resp = client.chat.completions.create(
             model=DEFAULT_MODEL,
-            messages=[
-                {"role": "system", "content": QA_OPTIMIZER_SYSTEM},
-                {"role": "user", "content": user_content},
-            ],
+            messages=messages,
             temperature=0.4,
             max_tokens=max_tokens,
             timeout=90,
