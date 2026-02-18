@@ -6,7 +6,8 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
-import { ArrowLeft, Loader2, Lightbulb, FileText, ClipboardList, BarChart3, Target, CalendarDays, MessageSquare, TrendingUp, BookOpen } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { ArrowLeft, Loader2, Lightbulb, FileText, ClipboardList, BarChart3, Target, CalendarDays, MessageSquare, TrendingUp, BookOpen, Languages } from "lucide-react";
 import {
   apiTeacherStatus,
   apiTeacherCourseDescription,
@@ -133,6 +134,20 @@ export function TeacherDashboard({ onBack }: Props) {
   const [contentTopic, setContentTopic] = useState("");
   const [contentDuration, setContentDuration] = useState("");
   const [contentOutline, setContentOutline] = useState("");
+  const [replyLanguage, setReplyLanguage] = useState<"zh" | "en" | "auto">("en");
+  const [history, setHistory] = useState<Record<FeatureId, Array<{ prompt: string; result: string }>>(() => ({
+    "course-description": [], "doc-suggestion": [], "assignment-questions": [], "assessment-analysis": [],
+    vision: [], activities: [], copilot: [], "qa-optimize": [], content: [],
+  }));
+
+  const addHistory = (id: FeatureId, prompt: string, result: string) => {
+    setHistory((h) => ({
+      ...h,
+      [id]: [{ prompt, result }, ...(h[id] || [])].slice(0, 5),
+    }));
+  };
+
+  const replyLangParam = replyLanguage === "auto" ? undefined : replyLanguage;
 
   useEffect(() => {
     apiTeacherStatus()
@@ -151,8 +166,10 @@ export function TeacherDashboard({ onBack }: Props) {
       const res = await apiTeacherCourseDescription({
         topic: topicDescription.trim(),
         outline_hint: outlineHint.trim() || undefined,
+        reply_language: replyLangParam,
       });
       setResults((r) => ({ ...r, "course-description": res.description }));
+      addHistory("course-description", topicDescription.trim(), res.description);
       if (res.weaviate_used) toast.success("已结合课程知识库生成");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -173,8 +190,10 @@ export function TeacherDashboard({ onBack }: Props) {
         topic: topicDoc.trim(),
         current_doc_excerpt: docExcerpt.trim() || undefined,
         doc_type: docType.trim() || "讲义/课件",
+        reply_language: replyLangParam,
       });
       setResults((r) => ({ ...r, "doc-suggestion": res.suggestion }));
+      addHistory("doc-suggestion", topicDoc.trim(), res.suggestion);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -195,8 +214,10 @@ export function TeacherDashboard({ onBack }: Props) {
         topic: topicAssignment.trim(),
         week_or_module: weekOrModule.trim() || undefined,
         question_type: questionType.trim() || "混合",
+        reply_language: replyLangParam,
       });
       setResults((r) => ({ ...r, "assignment-questions": res.suggestion }));
+      addHistory("assignment-questions", topicAssignment.trim(), res.suggestion);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -216,8 +237,10 @@ export function TeacherDashboard({ onBack }: Props) {
       const res = await apiTeacherAssessmentAnalysis({
         assessment_summary: assessmentSummary.trim(),
         course_topic_hint: courseTopicHint.trim() || undefined,
+        reply_language: replyLangParam,
       });
       setResults((r) => ({ ...r, "assessment-analysis": res.analysis }));
+      addHistory("assessment-analysis", assessmentSummary.trim().slice(0, 80) + (assessmentSummary.length > 80 ? "…" : ""), res.analysis);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "分析失败");
@@ -239,6 +262,7 @@ export function TeacherDashboard({ onBack }: Props) {
         syllabus: visionSyllabus.trim(),
       });
       setResults((r) => ({ ...r, vision: res.content }));
+      addHistory("vision", visionCourseInfo.trim().slice(0, 60) + (visionCourseInfo.length > 60 ? "…" : ""), res.content);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -260,6 +284,7 @@ export function TeacherDashboard({ onBack }: Props) {
         learning_objectives: activitiesObjectives.trim() || undefined,
       });
       setResults((r) => ({ ...r, activities: res.content }));
+      addHistory("activities", activitiesTopic.trim(), res.content);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -290,6 +315,7 @@ export function TeacherDashboard({ onBack }: Props) {
         student_profiles: profiles,
       });
       setResults((r) => ({ ...r, copilot: res.content }));
+      addHistory("copilot", copilotContent.trim().slice(0, 60) + (copilotContent.length > 60 ? "…" : ""), res.content);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -311,6 +337,7 @@ export function TeacherDashboard({ onBack }: Props) {
         course_topic: qaCourseTopic.trim() || undefined,
       });
       setResults((r) => ({ ...r, "qa-optimize": res.content }));
+      addHistory("qa-optimize", qaQuizSummary.trim().slice(0, 60) + (qaQuizSummary.length > 60 ? "…" : ""), res.content);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -333,6 +360,7 @@ export function TeacherDashboard({ onBack }: Props) {
         outline_points: contentOutline.trim() || undefined,
       });
       setResults((r) => ({ ...r, content: res.content }));
+      addHistory("content", contentTopic.trim(), res.content);
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "生成失败");
@@ -355,6 +383,19 @@ export function TeacherDashboard({ onBack }: Props) {
               <span className="ml-2 text-green-600 dark:text-green-400">· 知识库已连接</span>
             )}
           </p>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <Languages className="h-4 w-4 text-muted-foreground" />
+          <Select value={replyLanguage} onValueChange={(v: "zh" | "en" | "auto") => setReplyLanguage(v)}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder="回复语言" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="zh">中文</SelectItem>
+              <SelectItem value="en">English</SelectItem>
+              <SelectItem value="auto">跟随输入</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -518,6 +559,17 @@ export function TeacherDashboard({ onBack }: Props) {
                   </>
                 )}
 
+                {history[f.id]?.length > 0 && (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">历史记录（最近 {Math.min(3, history[f.id].length)} 条）</p>
+                    {history[f.id].slice(0, 3).map((item, i) => (
+                      <div key={i} className="rounded border border-border bg-muted/40 p-2 text-xs">
+                        <p className="truncate text-muted-foreground">{item.prompt}</p>
+                        <p className="mt-1 line-clamp-2 whitespace-pre-wrap">{item.result}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {results[f.id] && (
                   <div className="mt-2 p-3 rounded-md bg-muted/60 text-sm whitespace-pre-wrap border border-border">
                     {results[f.id]}
@@ -687,6 +739,17 @@ export function TeacherDashboard({ onBack }: Props) {
                       开始使用
                     </Button>
                   </>
+                )}
+                {history[f.id]?.length > 0 && (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">历史记录（最近 {Math.min(3, history[f.id].length)} 条）</p>
+                    {history[f.id].slice(0, 3).map((item, i) => (
+                      <div key={i} className="rounded border border-border bg-muted/40 p-2 text-xs">
+                        <p className="truncate text-muted-foreground">{item.prompt}</p>
+                        <p className="mt-1 line-clamp-2 whitespace-pre-wrap">{item.result}</p>
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {results[f.id] && (
                   <div className="mt-2 p-3 rounded-md bg-muted/60 text-sm whitespace-pre-wrap border border-border">

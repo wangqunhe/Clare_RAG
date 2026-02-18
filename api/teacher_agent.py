@@ -13,11 +13,22 @@ from .weaviate_retrieve import retrieve_from_weaviate
 
 TEACHER_SYSTEM = """你是一位面向高校教师的 AI 助教，擅长课程设计、教学材料建议与学习评估分析。
 你与 Clare 共用同一套 GENAI 课程知识库（Weaviate）。回答时请优先依据提供的「课程知识库摘录」，
-并结合通用教学经验，给出简洁、可操作的中文建议。若未提供知识库摘录，则基于通用教育学与学科知识回答。"""
+并结合通用教学经验，给出简洁、可操作的建议。若未提供知识库摘录，则基于通用教育学与学科知识回答。"""
 
 
-def _call_llm(user_content: str, system_extra: str = "", max_tokens: int = 1500) -> str:
+def _lang_instruction(reply_language: Optional[str]) -> str:
+    if reply_language == "en" or reply_language == "english":
+        return "You must reply in English only."
+    if reply_language == "zh" or reply_language == "中文" or not reply_language:
+        return "请务必仅用中文回答。"
+    return ""
+
+
+def _call_llm(user_content: str, system_extra: str = "", reply_language: Optional[str] = None, max_tokens: int = 1500) -> str:
     system = TEACHER_SYSTEM
+    lang = _lang_instruction(reply_language)
+    if lang:
+        system = system + "\n\n" + lang
     if system_extra:
         system = system + "\n\n" + system_extra
     try:
@@ -40,9 +51,11 @@ def _call_llm(user_content: str, system_extra: str = "", max_tokens: int = 1500)
 def generate_course_description(
     topic: str,
     outline_hint: Optional[str] = None,
+    reply_language: Optional[str] = None,
 ) -> str:
     """
     课程描述生成：根据课程主题（及可选大纲要点）生成一段可用于课程介绍/选课页的描述。
+    reply_language: "en" | "zh" | None（默认中文）
     """
     rag = retrieve_from_weaviate(topic, top_k=6) if USE_WEAVIATE else ""
     user = f"请根据以下信息，生成一段简洁的**课程描述**（约 150–250 字），适合放在课程介绍或选课页面。\n\n"
@@ -52,13 +65,14 @@ def generate_course_description(
     if rag:
         user += "**参考知识库摘录（请据此保持与现有课程内容一致）：**\n" + rag[:4000] + "\n\n"
     user += "请直接输出课程描述正文，无需重复题目。"
-    return _call_llm(user, max_tokens=800)
+    return _call_llm(user, reply_language=reply_language, max_tokens=800)
 
 
 def suggest_course_doc_content(
     topic: str,
     current_doc_excerpt: Optional[str] = None,
     doc_type: str = "讲义/课件",
+    reply_language: Optional[str] = None,
 ) -> str:
     """
     课程文档内容建议：针对某一主题或现有文档片段，给出可写入讲义/课件的内容建议。
@@ -71,13 +85,14 @@ def suggest_course_doc_content(
     if rag:
         user += "**参考知识库摘录：**\n" + rag[:5000] + "\n\n"
     user += "请用分点或短段落给出建议，便于教师直接采纳或改写。"
-    return _call_llm(user, max_tokens=1200)
+    return _call_llm(user, reply_language=reply_language, max_tokens=1200)
 
 
 def suggest_assignments_questions(
     topic: str,
     week_or_module: Optional[str] = None,
     question_type: str = "混合",
+    reply_language: Optional[str] = None,
 ) -> str:
     """
     作业和题库生成建议：根据主题（及可选周次/模块）给出作业题、练习题或考试题建议。
@@ -92,12 +107,13 @@ def suggest_assignments_questions(
     if rag:
         user += "**参考知识库摘录：**\n" + rag[:5000] + "\n\n"
     user += "请直接给出建议与示例题，便于教师录入题库或布置作业。"
-    return _call_llm(user, max_tokens=1500)
+    return _call_llm(user, reply_language=reply_language, max_tokens=1500)
 
 
 def analyze_student_assessment(
     assessment_summary: str,
     course_topic_hint: Optional[str] = None,
+    reply_language: Optional[str] = None,
 ) -> str:
     """
     学生学习评估分析：根据教师提供的学生表现摘要（如作业/测验得分、常见错误、参与度等），
@@ -112,5 +128,5 @@ def analyze_student_assessment(
         user += f"**相关课程主题：** {course_topic_hint}\n\n"
     if rag:
         user += "**参考知识库摘录（可选，用于对齐课程目标）：**\n" + rag[:3000] + "\n\n"
-    user += "请用中文输出，控制在 300–500 字。"
-    return _call_llm(user, max_tokens=800)
+    user += "控制在 300–500 字。"
+    return _call_llm(user, reply_language=reply_language, max_tokens=800)

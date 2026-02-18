@@ -414,6 +414,7 @@ export async function apiTeacherStatus(): Promise<TeacherStatus> {
 export async function apiTeacherCourseDescription(payload: {
   topic: string;
   outline_hint?: string | null;
+  reply_language?: string | null;
 }): Promise<{ description: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -434,6 +435,7 @@ export async function apiTeacherDocSuggestion(payload: {
   topic: string;
   current_doc_excerpt?: string | null;
   doc_type?: string;
+  reply_language?: string | null;
 }): Promise<{ suggestion: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -454,6 +456,7 @@ export async function apiTeacherAssignmentQuestions(payload: {
   topic: string;
   week_or_module?: string | null;
   question_type?: string;
+  reply_language?: string | null;
 }): Promise<{ suggestion: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(
@@ -473,6 +476,7 @@ export async function apiTeacherAssignmentQuestions(payload: {
 export async function apiTeacherAssessmentAnalysis(payload: {
   assessment_summary: string;
   course_topic_hint?: string | null;
+  reply_language?: string | null;
 }): Promise<{ analysis: string; weaviate_used: boolean }> {
   const base = getBaseUrl();
   const res = await fetchWithTimeout(

@@ -17,6 +17,7 @@ router = APIRouter(tags=["teacher"])
 class CourseDescriptionRequest(BaseModel):
     topic: str = Field(..., min_length=1, description="课程主题/名称")
     outline_hint: str | None = Field(None, description="可选：大纲或要点")
+    reply_language: str | None = Field(None, description="回复语言：zh=中文, en=English")
 
 
 class CourseDescriptionResponse(BaseModel):
@@ -32,6 +33,7 @@ def post_course_description(req: CourseDescriptionRequest):
         desc = generate_course_description(
             topic=req.topic.strip(),
             outline_hint=req.outline_hint.strip() if req.outline_hint else None,
+            reply_language=req.reply_language.strip() if req.reply_language else None,
         )
         return CourseDescriptionResponse(
             description=desc,
@@ -45,6 +47,7 @@ class DocSuggestionRequest(BaseModel):
     topic: str = Field(..., min_length=1, description="主题或章节")
     current_doc_excerpt: str | None = Field(None, description="当前已有内容片段")
     doc_type: str = Field("讲义/课件", description="文档类型")
+    reply_language: str | None = Field(None, description="回复语言：zh=中文, en=English")
 
 
 class DocSuggestionResponse(BaseModel):
@@ -61,6 +64,7 @@ def post_doc_suggestion(req: DocSuggestionRequest):
             topic=req.topic.strip(),
             current_doc_excerpt=req.current_doc_excerpt.strip() if req.current_doc_excerpt else None,
             doc_type=req.doc_type.strip() or "讲义/课件",
+            reply_language=req.reply_language.strip() if req.reply_language else None,
         )
         return DocSuggestionResponse(
             suggestion=suggestion,
@@ -74,6 +78,7 @@ class AssignmentQuestionsRequest(BaseModel):
     topic: str = Field(..., min_length=1, description="主题")
     week_or_module: str | None = Field(None, description="周次/模块")
     question_type: str = Field("混合", description="题型：选择题、简答题、开放题、混合")
+    reply_language: str | None = Field(None, description="回复语言：zh=中文, en=English")
 
 
 class AssignmentQuestionsResponse(BaseModel):
@@ -90,6 +95,7 @@ def post_assignment_questions(req: AssignmentQuestionsRequest):
             topic=req.topic.strip(),
             week_or_module=req.week_or_module.strip() if req.week_or_module else None,
             question_type=req.question_type.strip() or "混合",
+            reply_language=req.reply_language.strip() if req.reply_language else None,
         )
         return AssignmentQuestionsResponse(
             suggestion=suggestion,
@@ -102,6 +108,7 @@ def post_assignment_questions(req: AssignmentQuestionsRequest):
 class AssessmentAnalysisRequest(BaseModel):
     assessment_summary: str = Field(..., min_length=1, description="学生表现/评估摘要")
     course_topic_hint: str | None = Field(None, description="可选：相关课程主题")
+    reply_language: str | None = Field(None, description="回复语言：zh=中文, en=English")
 
 
 class AssessmentAnalysisResponse(BaseModel):
@@ -117,6 +124,7 @@ def post_assessment_analysis(req: AssessmentAnalysisRequest):
         analysis = analyze_student_assessment(
             assessment_summary=req.assessment_summary.strip(),
             course_topic_hint=req.course_topic_hint.strip() if req.course_topic_hint else None,
+            reply_language=req.reply_language.strip() if req.reply_language else None,
         )
         return AssessmentAnalysisResponse(
             analysis=analysis,
