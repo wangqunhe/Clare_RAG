@@ -90,6 +90,9 @@ const FEATURES: { id: FeatureId; title: string; desc: string; icon: React.ReactN
   },
 ];
 
+const BASE_FEATURES = FEATURES.slice(0, 4);
+const COURSEWARE_FEATURES = FEATURES.slice(4, 9);
+
 type Props = {
   onBack: () => void;
 };
@@ -347,7 +350,7 @@ export function TeacherDashboard({ onBack }: Props) {
         <div>
           <h1 className="text-lg font-semibold">AI 智能建课</h1>
           <p className="text-sm text-muted-foreground">
-            基于 GENAI 课程知识库，辅助设计与改进课程
+            共 9 项功能 · 基于 GENAI 课程知识库
             {status?.weaviate_configured && (
               <span className="ml-2 text-green-600 dark:text-green-400">· 知识库已连接</span>
             )}
@@ -356,8 +359,11 @@ export function TeacherDashboard({ onBack }: Props) {
       </div>
 
       <div className="flex-1 overflow-auto p-4 md:p-6">
-        <div className="grid gap-6 md:grid-cols-2 max-w-5xl mx-auto">
-          {FEATURES.map((f) => (
+        <div className="max-w-5xl mx-auto space-y-8">
+          <section>
+            <h2 className="text-sm font-medium text-muted-foreground mb-3 px-1">基础建课（4 项）</h2>
+            <div className="grid gap-6 md:grid-cols-2">
+          {BASE_FEATURES.map((f) => (
             <Card key={f.id} className="flex flex-col">
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
@@ -511,6 +517,31 @@ export function TeacherDashboard({ onBack }: Props) {
                     </Button>
                   </>
                 )}
+
+                {results[f.id] && (
+                  <div className="mt-2 p-3 rounded-md bg-muted/60 text-sm whitespace-pre-wrap border border-border">
+                    {results[f.id]}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-sm font-medium text-muted-foreground mb-3 px-1">Courseware 进阶（5 项）</h2>
+            <div className="grid gap-6 md:grid-cols-2">
+          {COURSEWARE_FEATURES.map((f) => (
+            <Card key={f.id} className="flex flex-col">
+              <CardHeader className="pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground">{f.icon}</span>
+                  <CardTitle className="text-base">{f.title}</CardTitle>
+                </div>
+                <CardDescription>{f.desc}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1 flex flex-col gap-3">
                 {f.id === "vision" && (
                   <>
                     <div>
@@ -657,7 +688,6 @@ export function TeacherDashboard({ onBack }: Props) {
                     </Button>
                   </>
                 )}
-
                 {results[f.id] && (
                   <div className="mt-2 p-3 rounded-md bg-muted/60 text-sm whitespace-pre-wrap border border-border">
                     {results[f.id]}
@@ -666,6 +696,8 @@ export function TeacherDashboard({ onBack }: Props) {
               </CardContent>
             </Card>
           ))}
+            </div>
+          </section>
         </div>
       </div>
     </div>
