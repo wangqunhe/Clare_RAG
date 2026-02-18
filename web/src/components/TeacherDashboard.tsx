@@ -1,23 +1,37 @@
 // web/src/components/TeacherDashboard.tsx
-// AI 智能建课：课程描述、文档建议、作业题库建议、学习评估分析
+// AI 智能建课：课程描述、文档建议、作业题库、评估分析 + Courseware（愿景、活动、助教、QA 优化、教案 PPT）
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
-import { ArrowLeft, Loader2, Lightbulb, FileText, ClipboardList, BarChart3 } from "lucide-react";
+import { ArrowLeft, Loader2, Lightbulb, FileText, ClipboardList, BarChart3, Target, CalendarDays, MessageSquare, TrendingUp, BookOpen } from "lucide-react";
 import {
   apiTeacherStatus,
   apiTeacherCourseDescription,
   apiTeacherDocSuggestion,
   apiTeacherAssignmentQuestions,
   apiTeacherAssessmentAnalysis,
+  apiCoursewareVision,
+  apiCoursewareActivities,
+  apiCoursewareCopilot,
+  apiCoursewareQAOptimize,
+  apiCoursewareContent,
   type TeacherStatus,
 } from "../lib/api";
 import { toast } from "sonner";
 
-type FeatureId = "course-description" | "doc-suggestion" | "assignment-questions" | "assessment-analysis";
+type FeatureId =
+  | "course-description"
+  | "doc-suggestion"
+  | "assignment-questions"
+  | "assessment-analysis"
+  | "vision"
+  | "activities"
+  | "copilot"
+  | "qa-optimize"
+  | "content";
 
 const FEATURES: { id: FeatureId; title: string; desc: string; icon: React.ReactNode }[] = [
   {
@@ -44,6 +58,36 @@ const FEATURES: { id: FeatureId; title: string; desc: string; icon: React.ReactN
     desc: "根据学生表现摘要，给出分析结论与教学改进建议",
     icon: <BarChart3 className="h-6 w-6" />,
   },
+  {
+    id: "vision",
+    title: "课程愿景与结构",
+    desc: "输出课程定位、学习目标、层级化知识树（含 References）",
+    icon: <Target className="h-6 w-6" />,
+  },
+  {
+    id: "activities",
+    title: "活动与作业设计",
+    desc: "课堂活动、作业、Rubric 设计（含 References）",
+    icon: <CalendarDays className="h-6 w-6" />,
+  },
+  {
+    id: "copilot",
+    title: "课堂实时助教",
+    desc: "根据当前授课内容与学生画像给出即时建议（含 References）",
+    icon: <MessageSquare className="h-6 w-6" />,
+  },
+  {
+    id: "qa-optimize",
+    title: "Quiz 数据教学优化",
+    desc: "基于 Smart Quiz 答题数据分析弱点并给出教学优化建议",
+    icon: <TrendingUp className="h-6 w-6" />,
+  },
+  {
+    id: "content",
+    title: "教案与 PPT 生成",
+    desc: "生成详细教案（Markdown）与可用于 PPT 的结构化数据",
+    icon: <BookOpen className="h-6 w-6" />,
+  },
 ];
 
 type Props = {
@@ -58,6 +102,11 @@ export function TeacherDashboard({ onBack }: Props) {
     "doc-suggestion": "",
     "assignment-questions": "",
     "assessment-analysis": "",
+    vision: "",
+    activities: "",
+    copilot: "",
+    "qa-optimize": "",
+    content: "",
   });
 
   const [topicDescription, setTopicDescription] = useState("");
@@ -70,6 +119,17 @@ export function TeacherDashboard({ onBack }: Props) {
   const [questionType, setQuestionType] = useState("混合");
   const [assessmentSummary, setAssessmentSummary] = useState("");
   const [courseTopicHint, setCourseTopicHint] = useState("");
+  const [visionCourseInfo, setVisionCourseInfo] = useState("");
+  const [visionSyllabus, setVisionSyllabus] = useState("");
+  const [activitiesTopic, setActivitiesTopic] = useState("");
+  const [activitiesObjectives, setActivitiesObjectives] = useState("");
+  const [copilotContent, setCopilotContent] = useState("");
+  const [copilotProfiles, setCopilotProfiles] = useState("");
+  const [qaQuizSummary, setQaQuizSummary] = useState("");
+  const [qaCourseTopic, setQaCourseTopic] = useState("");
+  const [contentTopic, setContentTopic] = useState("");
+  const [contentDuration, setContentDuration] = useState("");
+  const [contentOutline, setContentOutline] = useState("");
 
   useEffect(() => {
     apiTeacherStatus()
@@ -78,7 +138,7 @@ export function TeacherDashboard({ onBack }: Props) {
   }, []);
 
   const handleCourseDescription = async () => {
-    if (!topic.trim()) {
+    if (!topicDescription.trim()) {
       toast.error("请输入课程主题");
       return;
     }
@@ -86,7 +146,7 @@ export function TeacherDashboard({ onBack }: Props) {
     setResults((r) => ({ ...r, "course-description": "" }));
     try {
       const res = await apiTeacherCourseDescription({
-        topic: topic.trim(),
+        topic: topicDescription.trim(),
         outline_hint: outlineHint.trim() || undefined,
       });
       setResults((r) => ({ ...r, "course-description": res.description }));
@@ -158,6 +218,121 @@ export function TeacherDashboard({ onBack }: Props) {
       if (res.weaviate_used) toast.success("已结合课程知识库");
     } catch (e: any) {
       toast.error(e?.message || "分析失败");
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleVision = async () => {
+    if (!visionCourseInfo.trim() || !visionSyllabus.trim()) {
+      toast.error("请填写课程基本信息与教学大纲");
+      return;
+    }
+    setLoading("vision");
+    setResults((r) => ({ ...r, vision: "" }));
+    try {
+      const res = await apiCoursewareVision({
+        course_info: visionCourseInfo.trim(),
+        syllabus: visionSyllabus.trim(),
+      });
+      setResults((r) => ({ ...r, vision: res.content }));
+      if (res.weaviate_used) toast.success("已结合课程知识库");
+    } catch (e: any) {
+      toast.error(e?.message || "生成失败");
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleActivities = async () => {
+    if (!activitiesTopic.trim()) {
+      toast.error("请输入主题或模块");
+      return;
+    }
+    setLoading("activities");
+    setResults((r) => ({ ...r, activities: "" }));
+    try {
+      const res = await apiCoursewareActivities({
+        topic: activitiesTopic.trim(),
+        learning_objectives: activitiesObjectives.trim() || undefined,
+      });
+      setResults((r) => ({ ...r, activities: res.content }));
+      if (res.weaviate_used) toast.success("已结合课程知识库");
+    } catch (e: any) {
+      toast.error(e?.message || "生成失败");
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleCopilot = async () => {
+    if (!copilotContent.trim()) {
+      toast.error("请输入当前授课内容或问题");
+      return;
+    }
+    setLoading("copilot");
+    setResults((r) => ({ ...r, copilot: "" }));
+    try {
+      const profiles = copilotProfiles.trim()
+        ? copilotProfiles
+            .split("\n")
+            .filter((l) => l.trim())
+            .map((l) => {
+              const parts = l.split(/[:：]/).map((s) => s.trim());
+              return { name: parts[0], progress: parts[1], behavior: parts[2] };
+            })
+        : undefined;
+      const res = await apiCoursewareCopilot({
+        current_content: copilotContent.trim(),
+        student_profiles: profiles,
+      });
+      setResults((r) => ({ ...r, copilot: res.content }));
+      if (res.weaviate_used) toast.success("已结合课程知识库");
+    } catch (e: any) {
+      toast.error(e?.message || "生成失败");
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleQAOptimize = async () => {
+    if (!qaQuizSummary.trim()) {
+      toast.error("请输入学生答题数据摘要");
+      return;
+    }
+    setLoading("qa-optimize");
+    setResults((r) => ({ ...r, "qa-optimize": "" }));
+    try {
+      const res = await apiCoursewareQAOptimize({
+        quiz_summary: qaQuizSummary.trim(),
+        course_topic: qaCourseTopic.trim() || undefined,
+      });
+      setResults((r) => ({ ...r, "qa-optimize": res.content }));
+      if (res.weaviate_used) toast.success("已结合课程知识库");
+    } catch (e: any) {
+      toast.error(e?.message || "生成失败");
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleContent = async () => {
+    if (!contentTopic.trim()) {
+      toast.error("请输入主题或章节");
+      return;
+    }
+    setLoading("content");
+    setResults((r) => ({ ...r, content: "" }));
+    try {
+      const res = await apiCoursewareContent({
+        topic: contentTopic.trim(),
+        duration: contentDuration.trim() || undefined,
+        outline_points: contentOutline.trim() || undefined,
+      });
+      setResults((r) => ({ ...r, content: res.content }));
+      if (res.weaviate_used) toast.success("已结合课程知识库");
+    } catch (e: any) {
+      toast.error(e?.message || "生成失败");
     } finally {
       setLoading(null);
     }
@@ -332,6 +507,152 @@ export function TeacherDashboard({ onBack }: Props) {
                       {loading === "assessment-analysis" ? (
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
                       ) : null}
+                      开始使用
+                    </Button>
+                  </>
+                )}
+                {f.id === "vision" && (
+                  <>
+                    <div>
+                      <Label>课程基本信息 *</Label>
+                      <Textarea
+                        placeholder="课程名称、面向对象、先修要求等"
+                        value={visionCourseInfo}
+                        onChange={(e) => setVisionCourseInfo(e.target.value)}
+                        rows={2}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>教学大纲或要点 *</Label>
+                      <Textarea
+                        placeholder="粘贴大纲或章节要点"
+                        value={visionSyllabus}
+                        onChange={(e) => setVisionSyllabus(e.target.value)}
+                        rows={3}
+                        className="mt-1"
+                      />
+                    </div>
+                    <Button onClick={handleVision} disabled={loading === "vision"}>
+                      {loading === "vision" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      开始使用
+                    </Button>
+                  </>
+                )}
+                {f.id === "activities" && (
+                  <>
+                    <div>
+                      <Label>主题/模块 *</Label>
+                      <Input
+                        placeholder="例如：RAG 检索与排序"
+                        value={activitiesTopic}
+                        onChange={(e) => setActivitiesTopic(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>学习目标（可选）</Label>
+                      <Textarea
+                        placeholder="本模块希望学生达到的目标"
+                        value={activitiesObjectives}
+                        onChange={(e) => setActivitiesObjectives(e.target.value)}
+                        rows={2}
+                        className="mt-1"
+                      />
+                    </div>
+                    <Button onClick={handleActivities} disabled={loading === "activities"}>
+                      {loading === "activities" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      开始使用
+                    </Button>
+                  </>
+                )}
+                {f.id === "copilot" && (
+                  <>
+                    <div>
+                      <Label>当前授课内容/问题 *</Label>
+                      <Textarea
+                        placeholder="正在讲的内容或学生提出的问题"
+                        value={copilotContent}
+                        onChange={(e) => setCopilotContent(e.target.value)}
+                        rows={3}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>学生画像（可选，每行一人）</Label>
+                      <Textarea
+                        placeholder="姓名: 进度: 行为简述"
+                        value={copilotProfiles}
+                        onChange={(e) => setCopilotProfiles(e.target.value)}
+                        rows={2}
+                        className="mt-1"
+                      />
+                    </div>
+                    <Button onClick={handleCopilot} disabled={loading === "copilot"}>
+                      {loading === "copilot" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      开始使用
+                    </Button>
+                  </>
+                )}
+                {f.id === "qa-optimize" && (
+                  <>
+                    <div>
+                      <Label>学生答题数据摘要 *</Label>
+                      <Textarea
+                        placeholder="Smart Quiz 答题统计、错题分布等"
+                        value={qaQuizSummary}
+                        onChange={(e) => setQaQuizSummary(e.target.value)}
+                        rows={4}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>相关课程主题（可选）</Label>
+                      <Input
+                        placeholder="便于结合知识库"
+                        value={qaCourseTopic}
+                        onChange={(e) => setQaCourseTopic(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                    <Button onClick={handleQAOptimize} disabled={loading === "qa-optimize"}>
+                      {loading === "qa-optimize" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      开始使用
+                    </Button>
+                  </>
+                )}
+                {f.id === "content" && (
+                  <>
+                    <div>
+                      <Label>主题/章节 *</Label>
+                      <Input
+                        placeholder="例如：Prompt Engineering 基础"
+                        value={contentTopic}
+                        onChange={(e) => setContentTopic(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>课时/时长（可选）</Label>
+                      <Input
+                        placeholder="例如：45 分钟"
+                        value={contentDuration}
+                        onChange={(e) => setContentDuration(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>大纲要点（可选）</Label>
+                      <Textarea
+                        placeholder="本节要讲的要点"
+                        value={contentOutline}
+                        onChange={(e) => setContentOutline(e.target.value)}
+                        rows={2}
+                        className="mt-1"
+                      />
+                    </div>
+                    <Button onClick={handleContent} disabled={loading === "content"}>
+                      {loading === "content" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                       开始使用
                     </Button>
                   </>

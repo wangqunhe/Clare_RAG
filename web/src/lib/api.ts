@@ -488,3 +488,81 @@ export async function apiTeacherAssessmentAnalysis(payload: {
   if (!res.ok) throw new Error(errMsg(data, "Assessment analysis failed"));
   return data as { analysis: string; weaviate_used: boolean };
 }
+
+// -------------------- Courseware (vision, activities, copilot, qa-optimize, content) --------------------
+export async function apiCoursewareVision(payload: {
+  course_info: string;
+  syllabus: string;
+}): Promise<{ content: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/courseware/vision`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Course vision failed"));
+  return data as { content: string; weaviate_used: boolean };
+}
+
+export async function apiCoursewareActivities(payload: {
+  topic: string;
+  learning_objectives?: string | null;
+  rag_context_override?: string | null;
+}): Promise<{ content: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/courseware/activities`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Activities failed"));
+  return data as { content: string; weaviate_used: boolean };
+}
+
+export async function apiCoursewareCopilot(payload: {
+  current_content: string;
+  student_profiles?: Array<{ name?: string; progress?: string; behavior?: string }> | null;
+}): Promise<{ content: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/courseware/copilot`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Copilot failed"));
+  return data as { content: string; weaviate_used: boolean };
+}
+
+export async function apiCoursewareQAOptimize(payload: {
+  quiz_summary: string;
+  course_topic?: string | null;
+}): Promise<{ content: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/courseware/qa-optimize`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "QA optimize failed"));
+  return data as { content: string; weaviate_used: boolean };
+}
+
+export async function apiCoursewareContent(payload: {
+  topic: string;
+  duration?: string | null;
+  outline_points?: string | null;
+}): Promise<{ content: string; weaviate_used: boolean }> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/api/courseware/content`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "Content generation failed"));
+  return data as { content: string; weaviate_used: boolean };
+}
