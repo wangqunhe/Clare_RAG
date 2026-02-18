@@ -1,5 +1,5 @@
 // web/src/App.tsx - 教师专用版本（ClareCourseWare）
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, ErrorInfo, Component } from "react";
 import { LoginScreen } from "./components/LoginScreen";
 import { TeacherDashboard } from "./components/TeacherDashboard";
 import { Toaster } from "./components/ui/sonner";
@@ -7,6 +7,50 @@ import { Toaster } from "./components/ui/sonner";
 export interface User {
   name: string;
   email: string;
+}
+
+// ✅ Error Boundary for catching React errors
+class ErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("React Error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 flex items-center justify-center bg-background p-4">
+          <div className="max-w-md text-center">
+            <h1 className="text-2xl font-bold text-destructive mb-4">应用错误</h1>
+            <p className="text-muted-foreground mb-4">
+              {this.state.error?.message || "未知错误"}
+            </p>
+            <button
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                window.location.reload();
+              }}
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-md"
+            >
+              重新加载
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 // ✅ localStorage helpers for user profile
@@ -48,10 +92,12 @@ function App() {
 
   // ✅ 教师专用：只显示 TeacherDashboard，移除所有学生界面
   return (
-    <div className="fixed inset-0 w-full bg-background overflow-hidden">
-      <Toaster />
-      <TeacherDashboard onBack={() => setUser(null)} />
-    </div>
+    <ErrorBoundary>
+      <div className="fixed inset-0 w-full bg-background overflow-hidden">
+        <Toaster />
+        <TeacherDashboard onBack={() => setUser(null)} />
+      </div>
+    </ErrorBoundary>
   );
 }
 
