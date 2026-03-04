@@ -25,7 +25,7 @@
 
 与 ClareVoice 相同：在环境变量或 `.env` 中配置：
 
-- `WEAVIATE_URL`：Weaviate Cloud 集群地址（如 `https://xxx.c0.us-west3.gcp.weaviate.cloud`）
+- `WEAVIATE_URL`：Weaviate Cloud 集群地址（如 `https://riiqvgc7tuum6cgwhik9ra.c0.us-west3.gcp.weaviate.cloud`）
 - `WEAVIATE_API_KEY`：API Key
 - `WEAVIATE_COLLECTION`：可选，默认 `GenAICourses`
 

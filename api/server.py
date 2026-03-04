@@ -36,6 +36,7 @@ from api.routes_directory import router as directory_router
 from api.routes_teacher import router as teacher_router
 # ✅ Courseware：课程愿景、活动设计、课堂助教、QA 优化、教案与 PPT
 from api.routes_courseware import router as courseware_router
+from api.routes_courseware_ai import router as courseware_ai_router
 
 # ✅ LangSmith (optional)
 try:
@@ -99,6 +100,7 @@ app.add_middleware(
 app.include_router(directory_router)
 app.include_router(teacher_router)
 app.include_router(courseware_router)
+app.include_router(courseware_ai_router)
 
 # ----------------------------
 # Static hosting (Vite build)

@@ -580,3 +580,300 @@ export async function apiCoursewareContent(payload: {
   if (!res.ok) throw new Error(errMsg(data, "Content generation failed"));
   return data as { content: string; weaviate_used: boolean };
 }
+
+// -------------------- AI Courseware structured APIs (Plan / Prepare / Reflect / Improve) --------------------
+
+export type AiMeta = {
+  model: string;
+  model_version?: string | null;
+  prompt_version: string;
+  temperature: number;
+  tokens_used: number;
+  latency_ms: number;
+};
+
+// 2.1 Generate Syllabus Preview
+export type AiSyllabusContext = {
+  courseName: string;
+  learningOutcome: string;
+  studentLevel: string;
+  teachingFocus: string;
+  courseLength: number;
+};
+
+export type AiSyllabusGenerateReq = {
+  requestId: string;
+  context: AiSyllabusContext;
+};
+
+export type AiWeekSyllabus = {
+  weekNumber: number;
+  title: string;
+  learningObjectives: string[];
+  topics: string[];
+};
+
+export type AiSyllabusGenerateResp = {
+  data: { syllabus: AiWeekSyllabus[] };
+  meta: AiMeta;
+};
+
+export async function apiAiSyllabusGenerate(
+  payload: AiSyllabusGenerateReq
+): Promise<AiSyllabusGenerateResp> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/ai/courseware/syllabus/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "AI syllabus generate failed"));
+  return data as AiSyllabusGenerateResp;
+}
+
+// 2.2 Generate Lesson Flow
+export type AiModuleContext = {
+  title: string;
+  learningObjectives: string[];
+  topics: string[];
+  durationMinutes: number;
+};
+
+export type AiFlowGenerateReq = {
+  requestId: string;
+  moduleContext: AiModuleContext;
+  systemPrompts?: string[] | null;
+};
+
+export type AiLessonStep = {
+  type: string;
+  title: string;
+  estimated_duration: number;
+  ai_understanding: string;
+};
+
+export type AiFlowGenerateResp = {
+  data: { steps: AiLessonStep[] };
+  meta: AiMeta;
+};
+
+export async function apiAiFlowGenerate(
+  payload: AiFlowGenerateReq
+): Promise<AiFlowGenerateResp> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/ai/courseware/flow/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "AI flow generate failed"));
+  return data as AiFlowGenerateResp;
+}
+
+// 2.3 Regenerate Partial Flow
+export type AiSimpleStep = {
+  id: string;
+  title: string;
+  duration: number;
+};
+
+export type AiCurrentFlow = {
+  lockedSteps: AiSimpleStep[];
+  unlockedSteps: AiSimpleStep[];
+};
+
+export type AiFlowPartialReq = {
+  requestId: string;
+  prompt: string;
+  currentFlow: AiCurrentFlow;
+};
+
+export type AiCopilotProposedStep = {
+  type: string;
+  title: string;
+  estimated_duration: number;
+  ai_understanding: string;
+};
+
+export type AiFlowPartialResp = {
+  data: {
+    explanation: string;
+    proposedSteps: AiCopilotProposedStep[];
+  };
+  meta: AiMeta;
+};
+
+export async function apiAiFlowRegeneratePartial(
+  payload: AiFlowPartialReq
+): Promise<AiFlowPartialResp> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/ai/courseware/flow/regenerate-partial`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "AI flow partial regenerate failed"));
+  return data as AiFlowPartialResp;
+}
+
+// 2.4 Generate/Polish Lesson Plan Detail
+export type AiPlanDetailReq = {
+  requestId: string;
+  finalizedSteps: any[];
+};
+
+export type AiLessonSection = {
+  section_id: string;
+  type: string;
+  content: string;
+};
+
+export type AiPlanDetailResp = {
+  data: { sections: AiLessonSection[] };
+  meta: AiMeta;
+};
+
+export async function apiAiPlanDetailGenerate(
+  payload: AiPlanDetailReq
+): Promise<AiPlanDetailResp> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/ai/courseware/plan/detail/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "AI plan detail generate failed"));
+  return data as AiPlanDetailResp;
+}
+
+// 2.5 Generate Reflection Report
+export type AiTeachAnnotation = {
+  category: string;
+  selectedText?: string | null;
+  feedback?: string | null;
+};
+
+export type AiQuizAggregations = {
+  averageScore?: number | null;
+  lowestTopic?: string | null;
+};
+
+export type AiReflectionReq = {
+  requestId: string;
+  teachAnnotations: AiTeachAnnotation[];
+  quizAggregations?: AiQuizAggregations | null;
+};
+
+export type AiReflectionUnderstanding = {
+  status: string;
+  summary: string;
+  bulletPoints?: string[] | null;
+};
+
+export type AiReflectionEngagement = {
+  status: string;
+  summary?: string | null;
+};
+
+export type AiReflectionDifficulty = {
+  status: string;
+  challengingTopics?: any[] | null;
+};
+
+export type AiReflectionMisconception = {
+  status: string;
+  issues?: any[] | null;
+};
+
+export type AiNextLessonSuggestion = {
+  actionText: string;
+  deepLinkType?: string | null;
+};
+
+export type AiReflectionResp = {
+  data: {
+    understanding: AiReflectionUnderstanding;
+    engagement: AiReflectionEngagement;
+    difficulty: AiReflectionDifficulty;
+    misconceptions: AiReflectionMisconception;
+    nextLessonSuggestions: AiNextLessonSuggestion[];
+  };
+  meta: AiMeta;
+};
+
+export async function apiAiReflectionGenerate(
+  payload: AiReflectionReq
+): Promise<AiReflectionResp> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/ai/courseware/reflection/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "AI reflection generate failed"));
+  return data as AiReflectionResp;
+}
+
+// 2.6 Generate Improvement Proposals
+export type AiImprovementReq = {
+  requestId: string;
+  reflectionReports: any[];
+};
+
+export type AiImprovementProposal = {
+  title: string;
+  priority: string;
+  affectedWeeks?: string | null;
+  evidence?: string | null;
+  rootCause?: string | null;
+  proposedSolution?: string | null;
+  expectedImpact?: string | null;
+};
+
+export type AiImprovementResp = {
+  data: { proposals: AiImprovementProposal[] };
+  meta: AiMeta;
+};
+
+export async function apiAiImprovementGenerate(
+  payload: AiImprovementReq
+): Promise<AiImprovementResp> {
+  const base = getBaseUrl();
+  const res = await fetchWithTimeout(
+    `${base}/ai/courseware/improvement/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    TEACHER_TIMEOUT_MS
+  );
+  const data = await parseJsonSafe(res);
+  if (!res.ok) throw new Error(errMsg(data, "AI improvement generate failed"));
+  return data as AiImprovementResp;
+}

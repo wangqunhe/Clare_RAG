@@ -261,7 +261,7 @@ RUN pip install -r requirements.txt
 **托管**: Google Cloud Platform (GCP)
 
 **配置**:
-- Cluster URL: `https://xxx.c0.us-west3.gcp.weaviate.cloud`
+- Cluster URL: `https://riiqvgc7tuum6cgwhik9ra.c0.us-west3.gcp.weaviate.cloud`
 - Authentication: API Key
 - Collection Schema: 自动创建（LlamaIndex 管理）
 
