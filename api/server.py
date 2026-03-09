@@ -61,6 +61,12 @@ LS_PROJECT = os.getenv("LANGSMITH_PROJECT", os.getenv("LANGCHAIN_PROJECT", "")).
 
 EXPERIMENT_ID = os.getenv("CLARE_EXPERIMENT_ID", "RESP_AI_W10").strip()
 
+# 每 1000 tokens 的估算成本（美元），用于 per-student 成本统计；默认 0 表示不计算
+try:
+    TOKEN_COST_PER_1K = float(os.getenv("CLARE_TOKEN_COST_PER_1K", "0").strip() or 0.0)
+except Exception:
+    TOKEN_COST_PER_1K = 0.0
+
 # 方案三：Clare 调用 GenAICoursesDB 向量知识库。设为 HF Space ID 或完整 URL 时启用
 GENAI_COURSES_SPACE = (os.getenv("GENAI_COURSES_SPACE") or "").strip()
 
@@ -593,7 +599,7 @@ Return ONLY the bio text. Do not add a title.
     resolved_lang = "English"  # force English regardless of UI preference
 
     try:
-        bio, _unused_history, _run_id = chat_with_clare(
+        bio, _unused_history, _run_id, _tokens_used = chat_with_clare(
             message=prompt,
             history=[],
             model_name=sess["model_name"],
@@ -690,7 +696,7 @@ def chat(req: ChatReq):
         rag_context_text = (upload_hint + "\n\n---\n\n" + (rag_context_text or "")).strip()
 
     try:
-        answer, new_history, run_id = chat_with_clare(
+        answer, new_history, run_id, tokens_used = chat_with_clare(
             message=msg,
             history=sess["history"],
             model_name=sess["model_name"],
@@ -752,6 +758,15 @@ def chat(req: ChatReq):
     rag_used_chunks_count = len(rag_used_chunks or [])
     history_len = len(sess["history"])
 
+    # 累计 per-student token 使用与成本（仅 ClareVoice 会话）
+    try:
+        tokens_used = int(tokens_used)
+    except Exception:
+        tokens_used = 0
+    sess.setdefault("total_tokens_used", 0)
+    sess["total_tokens_used"] += tokens_used
+    cost_estimated = (tokens_used / 1000.0) * TOKEN_COST_PER_1K if TOKEN_COST_PER_1K > 0 else 0.0
+
     _log_event_to_langsmith(
         {
             "experiment_id": EXPERIMENT_ID,
@@ -764,6 +779,9 @@ def chat(req: ChatReq):
             "rag_context_chars": rag_context_chars,
             "rag_used_chunks_count": rag_used_chunks_count,
             "history_len": history_len,
+            "tokens_used": tokens_used,
+            "total_tokens_used": sess.get("total_tokens_used", tokens_used),
+            "cost_estimated": cost_estimated,
             "question": msg,
             "answer": answer,
             "model_name": sess["model_name"],
@@ -809,7 +827,7 @@ def quiz_start(req: QuizStartReq):
         rag_context_text = (upload_hint + "\n\n---\n\n" + (rag_context_text or "")).strip()
 
     try:
-        answer, new_history, run_id = chat_with_clare(
+        answer, new_history, run_id, tokens_used = chat_with_clare(
             message=quiz_instruction,
             history=sess["history"],
             model_name=sess["model_name"],
@@ -828,6 +846,14 @@ def quiz_start(req: QuizStartReq):
     total_ms = (time.time() - t0) * 1000.0
     sess["history"] = new_history
 
+    try:
+        tokens_used = int(tokens_used)
+    except Exception:
+        tokens_used = 0
+    sess.setdefault("total_tokens_used", 0)
+    sess["total_tokens_used"] += tokens_used
+    cost_estimated = (tokens_used / 1000.0) * TOKEN_COST_PER_1K if TOKEN_COST_PER_1K > 0 else 0.0
+
     refs = [
         {"source_file": c.get("source_file"), "section": c.get("section")}
         for c in (rag_used_chunks or [])
@@ -841,6 +867,9 @@ def quiz_start(req: QuizStartReq):
             "event_type": "micro_quiz_start",
             "timestamp": time.time(),
             "latency_ms": total_ms,
+            "tokens_used": tokens_used,
+            "total_tokens_used": sess.get("total_tokens_used", tokens_used),
+            "cost_estimated": cost_estimated,
             "question": "[micro_quiz_start] " + quiz_instruction[:200],
             "answer": answer,
             "model_name": sess["model_name"],

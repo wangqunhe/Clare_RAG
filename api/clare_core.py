@@ -355,7 +355,7 @@ def safe_chat_completion(
     op: str = "chat",
     temperature: float = 0.5,
     max_tokens: Optional[int] = None,
-) -> str:
+) -> Tuple[str, int]:
     preferred_model = model_name_or_default(model_name)
     last_error: Optional[Exception] = None
     max_tokens = int(max_tokens or DEFAULT_MAX_OUTPUT_TOKENS)
@@ -370,7 +370,14 @@ def safe_chat_completion(
                 max_tokens=max_tokens,
                 timeout=20,
             )
-            return resp.choices[0].message.content or ""
+            text = resp.choices[0].message.content or ""
+            usage = getattr(resp, "usage", None)
+            tokens = getattr(usage, "total_tokens", 0) if usage is not None else 0
+            try:
+                tokens_int = int(tokens)
+            except Exception:
+                tokens_int = 0
+            return text, tokens_int
         except Exception as e:
             print(
                 f"[safe_chat_completion][{op}] attempt {attempt+1} failed with model={current_model}: {repr(e)}"
@@ -379,7 +386,8 @@ def safe_chat_completion(
             if current_model == DEFAULT_MODEL or attempt == 1:
                 break
 
-    return build_error_message(last_error or Exception("unknown error"), lang, op)
+    err_text = build_error_message(last_error or Exception("unknown error"), lang, op)
+    return err_text, 0
 
 
 def build_messages(
@@ -403,6 +411,20 @@ def build_messages(
                 "content": f"Current learning mode: {learning_mode}. {mode_instruction}",
             }
         )
+
+    # 全局苏格拉底式教学提示：无论具体 learning_mode，为所有 Clare 对话启用
+    messages.append(
+        {
+            "role": "system",
+            "content": (
+                "Use a Socratic teaching style across all interactions: ask ONE short question at a time, "
+                "encourage the student to think aloud, and only provide full explanations after they try. "
+                "Avoid long monologues; alternate between brief explanations and comprehension-check questions. "
+                "If the student seems lost, go slower and use simpler language; if they seem comfortable, "
+                "you may go slightly deeper but still keep the Socratic questioning pattern."
+            ),
+        }
+    )
 
     topics = course_outline if course_outline else DEFAULT_COURSE_TOPICS
     topics_text = " | ".join(topics)
@@ -520,7 +542,7 @@ def chat_with_clare(
     weaknesses: Optional[List[str]],
     cognitive_state: Optional[Dict[str, int]],
     rag_context: Optional[str] = None,
-) -> Tuple[str, List[Tuple[str, str]], Optional[str]]:
+) -> Tuple[str, List[Tuple[str, str]], Optional[str], int]:
     # avoid any tracing overhead when disabled (set_run_metadata is no-op in that case)
     try:
         set_run_metadata(
@@ -544,7 +566,7 @@ def chat_with_clare(
         rag_context=rag_context,
     )
 
-    answer = safe_chat_completion(
+    answer, tokens_used = safe_chat_completion(
         model_name=model_name,
         messages=messages,
         lang=language_preference,
@@ -557,7 +579,7 @@ def chat_with_clare(
     run_id = get_langsmith_run_id()
 
     history = history + [(message, answer)]
-    return answer, history, run_id
+    return answer, history, run_id, tokens_used
 
 
 def export_conversation(
@@ -616,7 +638,7 @@ def summarize_conversation(
     if language_preference == "中文":
         messages.append({"role": "system", "content": "请用中文输出要点总结（bullet points）。"})
 
-    summary_text = safe_chat_completion(
+    summary_text, _summary_tokens = safe_chat_completion(
         model_name=model_name,
         messages=messages,
         lang=language_preference,

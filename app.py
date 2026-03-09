@@ -871,7 +871,7 @@ with gr.Blocks(title="Clare – Hanbridge AI Teaching Assistant", css=CUSTOM_CSS
             rag_context_text, rag_used_chunks = "", []
 
         start_ts = time.time()
-        answer, new_history = chat_with_clare(
+        answer, new_history, _run_id, _tokens_used = chat_with_clare(
             message=message,
             history=chat_history,
             model_name=model_name_val,
@@ -1016,7 +1016,7 @@ with gr.Blocks(title="Clare – Hanbridge AI Teaching Assistant", css=CUSTOM_CSS
 
         start_ts = time.time()
         quiz_ctx_text, _ = retrieve_relevant_chunks("Module 10 quiz", rag_chunks or [])
-        answer, new_history = chat_with_clare(
+        answer, new_history, _run_id, _tokens_used = chat_with_clare(
             message=quiz_instruction,
             history=chat_history,
             model_name=model_name_val,
