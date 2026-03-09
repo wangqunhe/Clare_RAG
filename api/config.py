@@ -203,12 +203,19 @@ Safety and honesty:
 # ============================
 # Weaviate（教师 Agent / ClareVoice 共用，可选）
 # ============================
-WEAVIATE_URL = (os.getenv("WEAVIATE_URL") or "").strip()
+WEAVIATE_URL = (os.getenv("WEAVIATE_URL") or "").strip().rstrip("/")
 WEAVIATE_API_KEY = (os.getenv("WEAVIATE_API_KEY") or "").strip()
 WEAVIATE_COLLECTION = (os.getenv("WEAVIATE_COLLECTION") or "GenAICourses").strip()
 if WEAVIATE_COLLECTION and not WEAVIATE_COLLECTION[0].isupper():
     WEAVIATE_COLLECTION = "GenAICourses"
+# 使用 BGE-M3 + 混合检索的 RAG collection（需先运行 weaviate_rag.run_build_index_clare 建索引）
+WEAVIATE_RAG_COLLECTION = (os.getenv("WEAVIATE_RAG_COLLECTION") or "RAGChunksBGE").strip()
+USE_WEAVIATE_BGE_RAG = os.getenv("USE_WEAVIATE_BGE_RAG", "").strip().lower() in ("1", "true", "yes")
 USE_WEAVIATE = bool(WEAVIATE_URL and WEAVIATE_API_KEY)
-if USE_WEAVIATE and not WEAVIATE_URL.startswith("http"):
-    WEAVIATE_URL = "https://" + WEAVIATE_URL
+if USE_WEAVIATE:
+    if not WEAVIATE_URL.startswith("http"):
+        WEAVIATE_URL = "https://" + WEAVIATE_URL
+    # Weaviate Cloud 仅需 base URL，不要 /v1 等路径
+    if "/v1" in WEAVIATE_URL:
+        WEAVIATE_URL = WEAVIATE_URL.split("/v1")[0].rstrip("/")
 

@@ -1,0 +1,26 @@
+# 语义分割 + BGE-M3 + Weaviate 高质量 RAG 流水线依赖
+# 使用: pip install -r requirements-weaviate-rag.txt
+
+# NumPy 1.x：scipy/sklearn/sentence-transformers 当前与 NumPy 2.x 不兼容，需先满足
+numpy>=1.24,<2
+
+# 文档解析（Layout 感知，保留标题/列表层级）
+unstructured[pdf,docx]>=0.12.0
+
+# 语义分块与 LangChain 兼容
+langchain>=0.3.0
+langchain-core
+langchain-experimental>=0.3.0
+langchain-community>=0.3.0
+langchain-huggingface>=0.1.0
+
+# Embedding：BGE-M3（多语言、8k 上下文、1024 维）
+sentence-transformers>=2.2.0
+torch>=2.0.0
+
+# 向量库（REST 备用入库需 httpx）
+weaviate-client>=4.6.0
+httpx>=0.24.0
+
+# 环境与类型
+python-dotenv>=1.0.0
