@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from api.config import DEFAULT_COURSE_TOPICS, DEFAULT_MODEL
+from api.config import DEFAULT_COURSE_TOPICS, DEFAULT_MODEL, USE_WEAVIATE, USE_WEAVIATE_BGE_RAG
 from api.syllabus_utils import extract_course_topics_from_file
 from api.rag_engine import build_rag_chunks_from_file, retrieve_relevant_chunks
 from api.clare_core import (
@@ -29,6 +29,7 @@ from api.tts_podcast import (
     build_podcast_script_from_summary,
     generate_podcast_audio,
 )
+from api.weaviate_retrieve import retrieve_from_weaviate_with_refs
 
 # ✅ NEW: course directory + workspace schema routes
 from api.routes_directory import router as directory_router
@@ -688,6 +689,24 @@ def chat(req: ChatReq):
             rag_context_text = (rag_context_text or "") + prefix + course_chunks
             course_used = True
 
+    # 方案四：直接从 Weaviate 检索（BGE RAG 或 GenAICourses），用于 ClareVoice 学生对话
+    weaviate_refs: List[Dict[str, Optional[str]]] = []
+    if USE_WEAVIATE:
+        try:
+            # 若 USE_WEAVIATE_BGE_RAG=1，则走 RAGChunksBGE + BGE-M3；否则走 GenAICourses 旧索引
+            w_text, w_refs = retrieve_from_weaviate_with_refs(msg, top_k=8)
+            if w_text:
+                prefix = "\n\n[来自 Weaviate 课程知识库]\n\n"
+                rag_context_text = (rag_context_text or "") + prefix + w_text
+            # 仅在 BGE RAG 场景下，refs 会带有 source/page，转成 ClareVoice 的 refs 结构
+            for r in w_refs or []:
+                src = (r.get("source") or "").strip() or "Weaviate"
+                page = (r.get("page") or "").strip()
+                section = f"page {page}" if page else ""
+                weaviate_refs.append({"source_file": src, "section": section})
+        except Exception as e:
+            print(f"[weaviate] retrieve failed: {repr(e)}")
+
     marks_ms["rag_retrieve_done"] = (time.time() - t0) * 1000.0
 
     #  NEW: prepend deterministic upload/file-state hint so the model never says “no file”
@@ -745,6 +764,10 @@ def chat(req: ChatReq):
 
     if course_used:
         refs.append({"source_file": "GenAICoursesDB", "section": "retrieve (GENAI COURSES dataset)"})
+
+    # 合并 Weaviate 引用
+    if weaviate_refs:
+        refs.extend(weaviate_refs)
 
     if not refs:
         refs = [
